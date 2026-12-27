@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5cc9da">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bar Golf">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Bar Golf · Beaches Turks & Caicos</title>
+<style>
+:root{--sea:#0a7f8c;--sea2:#12a3b0;--deep:#06505a;--ink:#0f1d2b;--mute:#4f6470;--coral:#ff6f5b;--sun:#ffc94a;--good:#0a8f7a;--bad:#e0524a;
+--g:rgb(255 255 255/.52);--gb:rgb(255 255 255/.75);--gi:rgb(255 255 255/.9);--blur:22px;--r:24px;
+--rf:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#bfe8f0}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.4 -apple-system,"SF Pro Text",system-ui,sans-serif;background:transparent}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:
+ radial-gradient(60% 40% at 85% 8%,rgb(255 214 120/.85),transparent 70%),
+ radial-gradient(50% 35% at 5% 30%,rgb(255 140 120/.35),transparent 70%),
+ radial-gradient(70% 45% at 50% 62%,rgb(40 200 210/.55),transparent 70%),
+ linear-gradient(180deg,#9fdff0 0%,#5cc9da 38%,#2fb3c4 55%,#9fdcd2 72%,#f1e2c3 86%,#f7ead2 100%)}
+.glass,.card,header,nav{background:var(--g);-webkit-backdrop-filter:blur(var(--blur)) saturate(1.8);backdrop-filter:blur(var(--blur)) saturate(1.8);border:1px solid var(--gb);box-shadow:0 18px 44px -22px rgb(6 60 70/.45),inset 0 1px 0 var(--gi)}
+header{position:sticky;top:calc(env(safe-area-inset-top) + 8px);z-index:5;margin:calc(env(safe-area-inset-top) + 8px) 12px 0;border-radius:999px;padding:9px 18px;display:flex;align-items:center;justify-content:space-between;max-width:616px}
+@media(min-width:641px){header{margin-left:auto;margin-right:auto}}
+header h1{font:800 18px/1.1 var(--rf);margin:0;letter-spacing:-.2px;color:var(--deep)}
+header small{color:var(--mute);font-size:12px;font-weight:600}
+#hdr{font-family:var(--rf);color:var(--deep)}
+main{padding:14px 12px calc(110px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);width:min(92vw,420px);border-radius:999px;display:flex;padding:6px;z-index:6;background:rgb(255 255 255/.58)}
+nav button{flex:1;border:0;background:none;padding:7px 0 6px;border-radius:999px;font:600 11px var(--rf);color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:3px;transition:background .2s,color .2s}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:#fff;background:linear-gradient(180deg,var(--sea2),var(--sea));box-shadow:inset 0 1px 0 rgb(255 255 255/.45),0 6px 16px -6px rgb(10 127 140/.7)}
+.card{border-radius:var(--r);padding:16px;margin-bottom:12px}
+.hole-top{background:linear-gradient(150deg,rgb(10 127 140/.78),rgb(6 80 90/.82));color:#fff;border-color:rgb(255 255 255/.35)}
+.hole-top .n{font:700 12px var(--rf);opacity:.85;text-transform:uppercase;letter-spacing:1.5px}
+.hole-top h2{margin:2px 0 4px;font:800 26px/1.15 var(--rf);letter-spacing:-.3px}
+.hole-top .meta{font-size:13px;opacity:.92}
+.row{display:flex;gap:8px;align-items:center}
+.sp{flex:1}
+.lbl{font:700 11px var(--rf);text-transform:uppercase;letter-spacing:1.4px;color:var(--mute);margin-bottom:4px}
+.drink{font:800 21px/1.2 var(--rf)}
+.swap{font-size:14px;color:var(--mute);margin-top:3px}
+.tag{display:inline-block;font:800 10.5px var(--rf);padding:3px 9px;border-radius:99px;background:rgb(255 201 74/.9);color:#5a4100;text-transform:uppercase;letter-spacing:.6px}
+.btn{border:0;border-radius:999px;padding:13px 18px;font:700 15px var(--rf);background:linear-gradient(180deg,var(--sea2),var(--sea));color:#fff;box-shadow:inset 0 1px 0 rgb(255 255 255/.4),0 8px 20px -10px rgb(10 127 140/.8)}
+.btn.alt{background:rgb(255 255 255/.6);color:var(--ink);border:1px solid var(--gb);box-shadow:inset 0 1px 0 var(--gi)}
+.btn.coral{background:linear-gradient(180deg,#ff8a74,var(--coral))}
+.btn.sm{padding:8px 13px;font-size:13px}
+.btn:disabled{opacity:.4}
+.clock{font:800 38px/1 var(--rf);font-variant-numeric:tabular-nums;color:var(--deep)}
+.bar{height:8px;background:rgb(255 255 255/.55);border-radius:99px;overflow:hidden;margin:10px 0;box-shadow:inset 0 1px 2px rgb(0 0 0/.08)}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--sea2),var(--good));width:0;border-radius:99px}
+.player{border-top:1px solid rgb(255 255 255/.6);padding:12px 0}
+.player:first-of-type{border-top:0}
+.pname{font:800 17px var(--rf)}
+.pts{font:800 18px var(--rf);color:var(--sea);font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{border:1px solid var(--gb);background:rgb(255 255 255/.5);border-radius:99px;padding:7px 12px;font:700 13px var(--rf);color:var(--ink);box-shadow:inset 0 1px 0 var(--gi)}
+.chip small{opacity:.6;font-weight:700;margin-left:3px}
+.chip.on{background:linear-gradient(180deg,var(--sea2),var(--sea));border-color:transparent;color:#fff}
+.chip.neg.on{background:linear-gradient(180deg,#f0736a,var(--bad))}
+.chip.mull.on{background:linear-gradient(180deg,#ffd36b,#f0a92e);color:#4a3300}
+input[type=text],textarea{width:100%;font-size:16px;padding:12px 16px;border:1px solid var(--gb);border-radius:16px;background:rgb(255 255 255/.65);color:var(--ink);outline:none}
+input[type=text]:focus,textarea:focus{border-color:var(--sea2)}
+textarea{min-height:90px;font-size:13px}
+.lb{display:flex;align-items:center;padding:10px 0;border-top:1px solid rgb(255 255 255/.6)}
+.lb:first-child{border-top:0}
+.rank{width:30px;height:30px;margin-right:10px;border-radius:50%;display:grid;place-items:center;font:800 14px var(--rf);color:var(--deep);background:rgb(255 255 255/.6);border:1px solid var(--gb)}
+.rank.r1{background:linear-gradient(180deg,#ffe08a,#f2b632);color:#5a4100;border-color:transparent}
+.rank.r2{background:linear-gradient(180deg,#f1f4f6,#bfc8ce);color:#3b474f;border-color:transparent}
+.rank.r3{background:linear-gradient(180deg,#f4c49b,#cf8a52);color:#4d2a10;border-color:transparent}
+.lb .big{font:800 24px var(--rf);font-variant-numeric:tabular-nums;color:var(--deep)}
+.muted{color:var(--mute);font-size:13px}
+.course-item{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid rgb(255 255 255/.6)}
+.course-item:first-child{border-top:0}
+.course-item.off{opacity:.45}
+.course-item .num{width:28px;font:800 15px var(--rf);color:var(--sea)}
+.mini{border:1px solid var(--gb);background:rgb(255 255 255/.55);border-radius:999px;padding:6px 11px;font:700 13px var(--rf);color:var(--ink)}
+h3{margin:0 0 8px;font:800 17px var(--rf)}
+.rules p,.rules li{font-size:15px}
+.rules table{width:100%;border-collapse:collapse;font-size:15px}
+.rules td{padding:7px 4px;border-top:1px solid rgb(255 255 255/.6)}
+.rules td:last-child{text-align:right;font:800 15px var(--rf);white-space:nowrap}
+.answer{margin-top:8px;padding:10px 14px;border-radius:14px;background:rgb(10 143 122/.14);border:1px solid rgb(10 143 122/.25);font-weight:600}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgb(15 29 43/.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;padding:10px 18px;border-radius:99px;font:600 14px var(--rf);z-index:9;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
+.toast.show{opacity:1}
+.award{display:flex;gap:10px;align-items:center;padding:7px 0}
+.award i{width:10px;height:10px;border-radius:50%;flex:none}
+</style>
+</head>
+<body>
+<header><div><h1>Bar Golf</h1><small>Beaches Turks &amp; Caicos</small></div><small id="hdr"></small></header>
+<main id="app"></main>
+<nav id="nav">
+  <button data-t="play"><svg viewBox="0 0 24 24"><path d="M6 21V4"/><path d="M6 4h11l-2.5 4L17 12H6"/></svg>Play</button>
+  <button data-t="board"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><rect x="5" y="11" width="4" height="9" rx="1"/><rect x="10" y="6" width="4" height="14" rx="1"/><rect x="15" y="14" width="4" height="6" rx="1"/></svg>Board</button>
+  <button data-t="course"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>Course</button>
+  <button data-t="rules"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M9 11h6M9 15h6"/></svg>Rules</button>
+</nav>
+<div class="toast" id="toast"></div>
+<script>
+// ---------- COURSE DATA ----------
+// src: R = resort's own dining page (beaches.com), G = 2026 guide (turkstreasures.com), O = older 2023 guide (marvelousmousetravels.com)
+const COURSE = [
+ {id:'dinos',name:"Dino's Pizzeria",village:'Italian Village',kind:'Pizza spot',hours:'11am to 5pm',drink:'Ice-cold beer with a slice',swap:'Lemonade or Italian soda',src:'R',
+  ch:{type:'Game',text:'Napkin-ball toss: everyone gets one shot at landing a balled-up napkin in an empty cup from 6 feet. Make it, score. Clean up after.'}},
+ {id:'barefoot',name:'Barefoot by the Sea',village:'Italian Village (beachfront)',kind:'Beach restaurant',hours:'Lunch 12:30 to 2:30pm',drink:'Bahama Mama',swap:'Virgin Bahama Mama',src:'R',
+  ch:{type:'Photo',text:'Toes-in-the-sand group photo with every drink raised. Everyone in the shot scores.'}},
+ {id:'itswim',name:'Italian Village swim-up bar',village:'Italian Village main pool',kind:'Swim-up bar',hours:'Pool hours',drink:'Mango or passionfruit mojito',swap:'Virgin mojito',src:'G',
+  ch:{type:'Dare',text:'Order your drink in your best Italian accent. Bartender cracks a smile, you score.'}},
+ {id:'kellys',name:"Kelly's Bar",village:'Italian Village',kind:'Bar',hours:'Ask staff',drink:'Irish mule (Irish whiskey, ginger beer, lime)',swap:'Ginger ale and lime',src:'G',
+  ch:{type:'Trivia',text:'Turks and Caicos is an overseas territory of which country?',answer:'The United Kingdom (a British Overseas Territory).'}},
+ {id:'jerk',name:'Jerk Truck',village:'Food truck (ask staff where it is parked)',kind:'Food truck',hours:'11am to 5pm',drink:'Red Stripe',swap:'Ginger beer',src:'R',
+  ch:{type:'Dare',text:'Peppa sauce dare: one small drop of the hot sauce on a bite. Eat it, score. (Snack point too.)'}},
+ {id:'caswim',name:'Caribbean Village swim-up bar',village:'Caribbean Village pool',kind:'Swim-up bar',hours:'Pool hours',drink:'Dirty Monkey',swap:'Banana chocolate smoothie',src:'O',
+  ch:{type:'Game',text:'Underwater word: one player says a word underwater, the rest guess it. Guess right, score. Everyone takes a turn saying one.'}},
+ {id:'turtles',name:'Turtles Bar',village:'Caribbean Village',kind:'Bar',hours:'Ask staff',drink:'Bob Marley (layered frozen)',swap:'Virgin strawberry mango colada',src:'G',
+  ch:{type:'Trivia',text:'What is the national bird of Turks and Caicos?',answer:'The brown pelican.'}},
+ {id:'schooners',name:'Schooners',village:'Caribbean Village (beachfront)',kind:'Seafood restaurant',hours:'Breakfast, dinner 5 to 9:30pm',drink:"Dark 'n' Stormy",swap:'Ginger beer and lime',src:'R',
+  ch:{type:'Toast',text:'Captain\'s toast: each player gives a 10 second toast to someone in the group. Everyone who toasts scores. Group picks the best one for a Style point.'}},
+ {id:'dive',name:'The Dive',village:'Seaside Village beach',kind:'Beach bar',hours:'Ask staff',drink:'Rum punch',swap:'Fruit punch',src:'R',
+  ch:{type:'The Turn',text:'Halfway check: everyone drinks a full water AND eats something before teeing off at hole 10. Do both, score the challenge (plus the water and snack points).'}},
+ {id:'ssswim',name:'Seaside swim-up bar',village:'Seaside Village pool',kind:'Swim-up bar',hours:'Pool hours',drink:'Piña colada',swap:'Virgin piña colada',src:'G',
+  ch:{type:'Game',text:'Two truths and a lie. Fool the group, score. Spot someone\'s lie, score.'}},
+ {id:'arizonas',name:"Arizona's",village:'Near Seaside and Treasure Beach',kind:'Southwest tavern',hours:'Lunch 12 to 4pm, dinner 5:30 to 9:30pm',drink:'Margarita on the rocks',swap:'Virgin lime margarita',src:'R',
+  ch:{type:'Trivia',text:'What money do they use in Turks and Caicos?',answer:'The US dollar.'}},
+ {id:'bru',name:'Brü',village:'Treasure Beach Village (new)',kind:'Coffee bar by day, cocktail bar at night',hours:'6am to 11pm',drink:'Espresso martini',swap:'Iced latte',src:'R',
+  ch:{type:'Photo',text:'Recreate a famous album cover with the group. Group votes yes, everyone in it scores.'}},
+ {id:'tbswim',name:'Treasure Beach swim-up bar',village:'Treasure Beach Village pool (new)',kind:'Swim-up bar',hours:'Pool hours',drink:"Miami Vice (half piña colada, half strawberry daiquiri)",swap:'Virgin Miami Vice, or a Calypso\'s snow cone',src:'G',
+  ch:{type:'Meet someone',text:'Get someone outside your group to teach you a dance move or give you their best resort tip. Bring back proof (a name or a photo). Score.'}},
+ {id:'sky',name:'Sky',village:'Key West Village rooftop',kind:'Rooftop restaurant (12+)',hours:'Dinner 5:30 to 9:30pm',drink:'Tequila sunrise (at sunset)',swap:'Virgin sunrise',src:'R',
+  ch:{type:'Photo',text:'Sunset silhouette photo of the whole group. Everyone in it scores.'}},
+ {id:'butchs',name:"Butch's Island Chop House",village:'Treasure Beach Village (new)',kind:'Steakhouse, evening attire',hours:'Dinner 5 to 10pm, reservation needed',drink:'Mini martini (their specialty)',swap:'Shirley Temple',src:'R',
+  ch:{type:'Dare',text:'Phones face down for the whole stop. First phone out loses the challenge. Everyone else scores.'}},
+ {id:'soy',name:'Soy Sushi Bar',village:'Ask staff',kind:'Sushi bar',hours:'Dinner 5:30 to 9:30pm',drink:'Sake (warm or cold), sipped',swap:'Green tea',src:'R',
+  ch:{type:'Game',text:'Chopstick challenge: pick up 3 edamame (or ice cubes) one at a time in 30 seconds. Do it, score.'}},
+ {id:'chateau',name:'Le Petit Chateau',village:'French Village (12+, evening attire)',kind:'French restaurant',hours:'Dinner 5:30 to 9:30pm',drink:'A glass of Robert Mondavi red or white',swap:'Sparkling water with lime',src:'R',
+  ch:{type:'Dare',text:'Describe your wine like a fancy sommelier for 15 seconds, French accent encouraged. Keep a straight face, score.'}},
+ {id:'cricketers',name:"Cricketer's Pub",village:'Italian Village',kind:'British pub, open to 2am',hours:'Noon to 2am',drink:'A proper pint of Guinness',swap:'Ginger beer or root beer float',src:'R',
+  ch:{type:'Finale',text:'Sing one song: karaoke if it\'s on, otherwise a group chorus at the table. Anyone who sings scores.'}},
+ {id:'liquid',name:'Club Liquid (19th hole)',village:'Ask staff',kind:'Nightclub, later is 21+',hours:'Late night',drink:'Bartender\'s choice',swap:'Bartender\'s choice mocktail',src:'O',bonus:true,
+  ch:{type:'Bonus',text:'Dance-off. Group picks a winner for a Style point. Everyone who dances scores.'}},
+ // extra stops, off by default: turn on in Course
+ {id:'bayside',name:'Bayside',village:'Ask staff',kind:'Open-air restaurant',hours:'Lunch 12 to 3pm, dinner 5:30 to 9:30pm',drink:'Appleton rum and Coke',swap:'Coke with lime',src:'R',off:true,
+  ch:{type:'Photo',text:'Photo with a sailboat in the background. Everyone in it scores.'}},
+ {id:'neptunes',name:'Neptunes',village:'Ask staff',kind:'Mediterranean seafood',hours:'Lunch 12:30 to 2:30pm, dinner 5 to 9:30pm',drink:'White wine spritzer',swap:'Sparkling lemonade',src:'R',off:true,
+  ch:{type:'Trivia',text:'Neptune is the Roman god of the sea. What is his Greek name?',answer:'Poseidon.'}},
+ {id:'pinta',name:'Pinta Food Hall',village:'Treasure Beach Village (new)',kind:'Food hall',hours:'Lunch 12 to 3:30pm, dinner 5:30 to 9:30pm',drink:'Paloma',swap:'Grapefruit soda and lime',src:'R',off:true,
+  ch:{type:'Game',text:'Everyone grabs a bite from a different kitchen and the group rates them. Best pick scores a Style point.'}},
+ {id:'sapodillas',name:"Sapodilla's",village:'Ask staff (12+, evening attire)',kind:'Caribbean restaurant',hours:'Dinner 5:30 to 9:30pm',drink:'Appleton rum on the rocks, sipped',swap:'Sorrel or ginger beer',src:'R',off:true,
+  ch:{type:'Dare',text:'Learn one fact about the island from your server. Share it, score.'}},
+ {id:'kimonos',name:'Kimonos',village:'Ask staff',kind:'Teppanyaki, reservation needed',hours:'Dinner 5 to 9pm',drink:'Japanese whisky highball',swap:'Ginger ale highball',src:'R',off:true,
+  ch:{type:'Game',text:'Catch a piece of food the chef tosses. Catch it, score.'}},
+ {id:'cafeparis',name:'Café de Paris',village:'French Village',kind:'Café',hours:'6am to 10pm',drink:'Mimosa',swap:'Orange juice spritz',src:'R',off:true,
+  ch:{type:'Dare',text:'Order in French. Any French counts.'}},
+ {id:'jojo',name:'Jojo Java',village:'Near Italian Village',kind:'Café (Blue Mountain coffee)',hours:'6am to 10pm',drink:'Iced coffee with Baileys',swap:'Iced Blue Mountain coffee',src:'R',off:true,
+  ch:{type:'Trivia',text:'Jamaica Blue Mountain coffee is named after what?',answer:'The Blue Mountains of Jamaica, where it grows.'}},
+];
+
+const ITEMS = [
+ {k:'drink',lbl:'Drink',pts:2,hint:'Had the hole drink or the swap (no need to finish)'},
+ {k:'chal',lbl:'Challenge',pts:3},
+ {k:'water',lbl:'Water',pts:1},
+ {k:'snack',lbl:'Snack',pts:1},
+ {k:'sipper',lbl:'Last sip',pts:1,hint:'Last one still sipping'},
+ {k:'style',lbl:'Style',pts:1,hint:'Group vote'},
+ {k:'chug',lbl:'Chugged',pts:-3,neg:true},
+ {k:'spill',lbl:'Spill',pts:-1,neg:true},
+ {k:'mull',lbl:'Mulligan',pts:2,mull:true,hint:'Skip the drink, keep the 2 points. Once per round.'},
+];
+const STAY_BONUS=1, SPEED_PEN=-2;
+
+// ---------- STATE ----------
+const KEY='bargolf-tci-v1';
+let S = load();
+function fresh(){return {players:[],order:COURSE.map(c=>c.id),off:COURSE.filter(c=>c.off||c.bonus).map(c=>c.id),scores:{},timers:{},cur:0,minStay:20,tab:'play',reveal:{}}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.players){
+  // add any new course ids
+  COURSE.forEach(c=>{if(!s.order.includes(c.id)){s.order.push(c.id);if(c.off||c.bonus)s.off.push(c.id)}});return s}}catch(e){}return fresh()}
+function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+const byId=id=>COURSE.find(c=>c.id===id);
+const holes=()=>S.order.filter(id=>!S.off.includes(id)).map(byId).filter(Boolean);
+
+function stayResult(hid){const t=S.timers[hid];if(!t||!t.start||!t.end)return 0;return (t.end-t.start)>=S.minStay*60000?STAY_BONUS:SPEED_PEN}
+function holePts(hid,pid){const r=(S.scores[hid]||{})[pid];if(!r)return 0;let p=0;ITEMS.forEach(i=>{if(r[i.k]){if(i.k==='mull'&&r.drink)return;p+=i.pts}});
+  const played=Object.keys(r).some(k=>r[k]);if(played)p+=stayResult(hid);return p}
+function total(pid){return holes().reduce((a,h)=>a+holePts(h.id,pid),0)}
+function count(pid,k){return holes().reduce((a,h)=>a+(((S.scores[h.id]||{})[pid]||{})[k]?1:0),0)}
+function mullUsed(pid,except){return holes().some(h=>h.id!==except&&((S.scores[h.id]||{})[pid]||{}).mull)}
+
+// ---------- UI ----------
+const $=s=>document.querySelector(s);const app=$('#app');
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200)}
+function fmt(ms){ms=Math.max(0,ms);const m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000);return m+':'+String(s).padStart(2,'0')}
+function setTab(t){S.tab=t;save();render()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
+
+function render(){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
+  if(!S.players.length&&S.tab==='play'){return setup()}
+  ({play,board,course,rules})[S.tab]();
+  window.scrollTo(0,0);
+}
+
+function setup(){
+  $('#hdr').textContent='';
+  app.innerHTML=`<div class="card hole-top"><h2>Who's playing?</h2><div class="meta">Add everyone in the group. One phone keeps score for all (pass it around or pick a scorekeeper).</div></div>
+  <div class="card"><div class="row"><input type="text" id="pn" placeholder="Player name" autocomplete="off"><button class="btn" id="add">Add</button></div>
+  <div id="pl" style="margin-top:10px"></div></div>
+  <div class="card"><div class="lbl">How it works in 10 seconds</div>
+  <p style="margin:0">Points, not speed. Do the challenge at each bar, drink water, eat something, and stay at least ${S.minStay} minutes. Leaving early or chugging costs points. Full rules under Rules.</p></div>
+  <button class="btn" style="width:100%" id="go" ${S.players.length?'':'disabled'}>Tee off at hole 1</button>`;
+  const draw=()=>{$('#pl').innerHTML=S.players.map(p=>`<div class="row" style="padding:6px 0"><span class="sp pname">${esc(p.name)}</span><button class="mini" data-x="${p.id}">✕</button></div>`).join('')||'<div class="muted">No players yet</div>';
+    $('#go').disabled=!S.players.length;document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{S.players=S.players.filter(p=>p.id!==b.dataset.x);save();draw()})};
+  const add=()=>{const v=$('#pn').value.trim();if(!v)return;S.players.push({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:v});$('#pn').value='';save();draw();$('#pn').focus()};
+  $('#add').onclick=add;$('#pn').onkeydown=e=>{if(e.key==='Enter')add()};
+  $('#go').onclick=()=>{S._started=true;save();play()};
+  draw();
+  if(S.players.length&&S._started){}
+}
+
+let tick=null;
+function play(){
+  const H=holes();if(!H.length){app.innerHTML='<div class="card">No holes turned on. Go to Course.</div>';return}
+  if(!S.players.length)return setup();
+  if(S.cur>=H.length)S.cur=H.length-1;
+  const h=H[S.cur],t=S.timers[h.id]||{};
+  $('#hdr').textContent=`Hole ${S.cur+1}/${H.length}`;
+  const sc=S.scores[h.id]=S.scores[h.id]||{};
+  app.innerHTML=`
+  <div class="card hole-top"><div class="n">Hole ${S.cur+1} of ${H.length}${h.bonus?' · bonus':''}</div><h2>${esc(h.name)}</h2>
+   <div class="meta">${esc(h.kind)} · ${esc(h.village)}<br>${esc(h.hours)}</div></div>
+  <div class="card"><div class="lbl">The drink</div><div class="drink">${esc(h.drink)}</div><div class="swap">No-alcohol swap (same points): ${esc(h.swap)}</div>
+   <div class="muted" style="margin-top:6px">Bar doesn't have it? Bartender's pick counts.</div></div>
+  <div class="card"><div class="row"><div class="lbl sp">Challenge · 3 pts</div><span class="tag">${esc(h.ch.type)}</span></div>
+   <div style="font-size:16px">${esc(h.ch.text)}</div>
+   ${h.ch.answer?(S.reveal[h.id]?`<div class="answer">${esc(h.ch.answer)}</div>`:`<button class="btn alt sm" style="margin-top:8px" id="rev">Show answer</button>`):''}</div>
+  <div class="card" id="clockc"></div>
+  <div class="card"><div class="lbl">Scorecard · tap what each player did</div>${S.players.map(p=>playerRow(h,p)).join('')}</div>
+  <div class="row"><button class="btn alt" id="prev" ${S.cur?'':'disabled'}>← Prev</button><span class="sp"></span><button class="btn" id="next">${S.cur<H.length-1?'Next hole →':'See the board'}</button></div>`;
+  if($('#rev'))$('#rev').onclick=()=>{S.reveal[h.id]=1;save();play()};
+  $('#prev').onclick=()=>{S.cur--;save();play()};
+  $('#next').onclick=()=>{if(t.start&&!t.end){toast('Putt out first (stop the clock)');return}if(S.cur<H.length-1){S.cur++;save();play()}else setTab('board')};
+  document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{
+    const pid=c.dataset.p,k=c.dataset.k,r=sc[pid]=sc[pid]||{};
+    if(k==='mull'&&!r.mull&&mullUsed(pid,h.id)){toast('Mulligan already used this round');return}
+    r[k]=!r[k];save();
+    const it=ITEMS.find(i=>i.k===k);if(r[k]&&k==='chug')toast('Sip, don\'t chug! -3');
+    c.classList.toggle('on',!!r[k]);
+    document.querySelector(`[data-pt="${pid}"]`).textContent=`${holePts(h.id,pid)} this hole · ${total(pid)} total`;
+  });
+  drawClock(h);clearInterval(tick);tick=setInterval(()=>{if(S.tab==='play')drawClock(h,true)},1000);
+}
+function playerRow(h,p){const r=(S.scores[h.id]||{})[p.id]||{};
+  return `<div class="player"><div class="row"><span class="pname sp">${esc(p.name)}</span><span class="pts" data-pt="${p.id}">${holePts(h.id,p.id)} this hole · ${total(p.id)} total</span></div>
+  <div class="chips">${ITEMS.map(i=>`<button class="chip ${i.neg?'neg':''} ${i.mull?'mull':''} ${r[i.k]?'on':''}" data-p="${p.id}" data-k="${i.k}">${i.lbl}<small>${i.pts>0?'+':''}${i.pts}</small></button>`).join('')}</div></div>`}
+function drawClock(h,soft){
+  const el=$('#clockc');if(!el)return;const t=S.timers[h.id]||{};const need=S.minStay*60000;
+  if(!t.start){if(soft)return;el.innerHTML=`<div class="lbl">Hole clock · stay ${S.minStay} min</div><div class="muted" style="margin-bottom:10px">Start it when the group gets their drinks. Stay ${S.minStay}+ minutes: everyone gets +${STAY_BONUS}. Leave early: everyone gets ${SPEED_PEN}.</div><button class="btn coral" style="width:100%" id="tee">Start the clock ⏱️</button>`;
+    $('#tee').onclick=()=>{S.timers[h.id]={start:Date.now()};save();drawClock(h)};return}
+  const el2=(t.end||Date.now())-t.start,done=el2>=need,pct=Math.min(100,el2/need*100);
+  if(t.end){el.innerHTML=`<div class="lbl">Hole clock</div><div class="row"><div class="clock sp">${fmt(el2)}</div><b style="color:${done?'var(--good)':'var(--bad)'}">${done?'Stayed the time +'+STAY_BONUS:'Left early '+SPEED_PEN}</b></div><button class="btn alt sm" id="reopen">Undo, clock back on</button>`;
+    $('#reopen').onclick=()=>{delete S.timers[h.id].end;save();play()};return}
+  el.innerHTML=`<div class="lbl">Hole clock · stay ${S.minStay} min</div><div class="row"><div class="clock sp">${fmt(el2)}</div><span class="muted">${done?'Time made, putt out when ready':fmt(need-el2)+' to go'}</span></div>
+   <div class="bar"><i style="width:${pct}%;background:${done?'var(--good)':'var(--sun)'}"></i></div>
+   <button class="btn ${done?'':'alt'}" style="width:100%" id="putt">Putt out (done here)</button>`;
+  $('#putt').onclick=()=>{if(!done&&!confirm(`Only ${fmt(el2)} so far. Leaving now costs everyone ${SPEED_PEN}. Leave anyway?`))return;S.timers[h.id].end=Date.now();save();play()};
+}
+
+function board(){
+  clearInterval(tick);$('#hdr').textContent='Leaderboard';
+  const H=holes();const played=H.filter(h=>S.timers[h.id]&&S.timers[h.id].end).length;
+  const rows=S.players.map(p=>({p,t:total(p.id),w:count(p.id,'water'),s:count(p.id,'sipper'),c:count(p.id,'chal'),ch:count(p.id,'chug')})).sort((a,b)=>b.t-a.t);
+  const best=(k)=>{const m=Math.max(0,...rows.map(r=>r[k]));return m?rows.filter(r=>r[k]===m).map(r=>esc(r.p.name)).join(', '):'nobody yet'};
+  let tsum=0;H.forEach(h=>{const t=S.timers[h.id];if(t&&t.start)tsum+=(t.end||Date.now())-t.start});
+  app.innerHTML=`<div class="card hole-top"><h2>Leaderboard</h2><div class="meta">${played} of ${H.length} holes finished · ${Math.floor(tsum/3600000)}h ${Math.floor(tsum%3600000/60000)}m on the course</div></div>
+  <div class="card">${rows.length?rows.map((r,i)=>`<div class="lb"><span class="rank${i<3?' r'+(i+1):''}">${i+1}</span><span class="sp"><span class="pname">${esc(r.p.name)}</span><br><span class="muted">${r.c} challenge${r.c===1?'':'s'} · ${r.w} water${r.w===1?'':'s'}</span></span><span class="big">${r.t}</span></div>`).join(''):'<div class="muted">Add players in Play</div>'}</div>
+  <div class="card"><h3>Side awards</h3>
+   <div class="award"><i style="background:#12a3b0"></i><span>Hydration champ: <strong>${best('w')}</strong></span></div>
+   <div class="award"><i style="background:#0a8f7a"></i><span>Slowest sipper: <strong>${best('s')}</strong></span></div>
+   <div class="award"><i style="background:#f0a92e"></i><span>Challenge king/queen: <strong>${best('c')}</strong></span></div>
+   <div class="award"><i style="background:#e0524a"></i><span>Chug shame: <strong>${best('ch')}</strong></span></div></div>
+  <div class="card"><h3>By hole</h3><div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13px;white-space:nowrap"><tr><td></td>${H.map((h,i)=>`<td style="padding:4px 6px;color:var(--mute)">${i+1}</td>`).join('')}</tr>
+   ${S.players.map(p=>`<tr><td style="padding:4px 6px;font-weight:700">${esc(p.name)}</td>${H.map(h=>{const v=holePts(h.id,p.id);return `<td style="padding:4px 6px;text-align:center;color:${v<0?'var(--bad)':'inherit'}">${(S.scores[h.id]||{})[p.id]?v:'·'}</td>`}).join('')}</tr>`).join('')}</table></div></div>
+  <div class="card"><h3>Share and move</h3>
+   <button class="btn" style="width:100%;margin-bottom:8px" id="share">Share standings (text)</button>
+   <button class="btn alt" style="width:100%;margin-bottom:8px" id="exp">Copy game code (move to another phone)</button>
+   <textarea id="code" placeholder="Paste a game code here to load it"></textarea>
+   <button class="btn alt" style="width:100%;margin-top:8px" id="imp">Load game code</button></div>
+  <div class="card"><h3>Players</h3><div class="row"><input type="text" id="pn2" placeholder="Add a late arrival"><button class="btn" id="add2">Add</button></div>
+   <button class="btn alt" style="width:100%;margin-top:10px" id="reset">New round (clears scores)</button></div>`;
+  const txt=()=>'Bar Golf, Beaches TCI\n'+rows.map((r,i)=>`${i+1}. ${r.p.name}: ${r.t}`).join('\n')+`\n${played}/${H.length} holes`;
+  $('#share').onclick=async()=>{try{if(navigator.share)await navigator.share({text:txt()});else{await navigator.clipboard.writeText(txt());toast('Copied')}}catch(e){}};
+  $('#exp').onclick=async()=>{const c='BG1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('#code').value=c;try{await navigator.clipboard.writeText(c);toast('Game code copied. Text it to the next phone.')}catch(e){$('#code').select();toast('Select and copy the code')}};
+  $('#imp').onclick=()=>{const v=$('#code').value.trim();try{if(!v.startsWith('BG1:'))throw 0;const s=JSON.parse(decodeURIComponent(escape(atob(v.slice(4)))));if(!s.players)throw 0;if(!confirm('Replace this phone\'s game with the pasted one?'))return;S=s;S.tab='board';save();toast('Game loaded');render()}catch(e){toast('That code didn\'t work')}};
+  $('#add2').onclick=()=>{const v=$('#pn2').value.trim();if(!v)return;S.players.push({id:'p'+Date.now().toString(36),name:v});save();board()};
+  $('#reset').onclick=()=>{if(!confirm('Start a new round? Scores and clocks clear, players stay.'))return;S.scores={};S.timers={};S.cur=0;S.reveal={};save();setTab('play')};
+}
+
+function course(){
+  clearInterval(tick);$('#hdr').textContent='Course';
+  app.innerHTML=`<div class="card hole-top"><h2>The course</h2><div class="meta">Tap a stop to jump there. Switch stops on or off and move them to fit your day. Dinner spots near the end, the pub last.</div></div>
+  <div class="card"><div class="lbl">Minimum stay per hole</div><div class="row">${[10,15,20,25,30].map(m=>`<button class="chip ${S.minStay===m?'on':''}" data-m="${m}">${m} min</button>`).join('')}</div></div>
+  <div class="card">${S.order.map((id,i)=>{const c=byId(id);if(!c)return'';const off=S.off.includes(id);const n=off?'':holes().indexOf(c)+1;
+    return `<div class="course-item ${off?'off':''}"><span class="num">${n||'·'}</span><span class="sp" data-j="${id}"><strong>${esc(c.name)}</strong><br><span class="muted">${esc(c.drink)} · ${esc(c.village)}${c.src==='O'?' · not confirmed this year':''}</span></span>
+    <button class="mini" data-u="${i}">↑</button><button class="mini" data-d="${i}">↓</button><button class="mini" data-o="${id}">${off?'Add':'Skip'}</button></div>`}).join('')}</div>
+  <div class="card muted"><strong>Where this list comes from.</strong> Restaurants, hours, Cricketer's Pub, The Dive, Brü, Butch's mini martinis, Soy's sake and the Jerk Truck's Red Stripe are from the resort's own dining page. The swim-up bars, Kelly's and Turtles come from a 2026 guest guide. The Dirty Monkey and Club Liquid come from a 2023 guide, so check they're still there. The resort says it has 14 bars but doesn't name them all online; we couldn't confirm a piano bar or the Key West Village bar names. Found a bar we missed? Use it in place of any stop.</div>`;
+  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.minStay=+b.dataset.m;save();course()});
+  const mv=(i,d)=>{const j=i+d;if(j<0||j>=S.order.length)return;[S.order[i],S.order[j]]=[S.order[j],S.order[i]];save();course()};
+  document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>mv(+b.dataset.u,-1));
+  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>mv(+b.dataset.d,1));
+  document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const id=b.dataset.o;S.off=S.off.includes(id)?S.off.filter(x=>x!==id):[...S.off,id];save();course()});
+  document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const i=holes().findIndex(h=>h.id===b.dataset.j);if(i<0){toast('Add it first');return}S.cur=i;setTab('play')});
+}
+
+function rules(){
+  clearInterval(tick);$('#hdr').textContent='Rules';
+  app.innerHTML=`<div class="card hole-top"><h2>How we play</h2><div class="meta">Points, not speed. Most points wins. Nobody wins by drinking fastest.</div></div>
+  <div class="card rules"><h3>At every stop</h3><ol style="padding-left:20px;margin:0">
+   <li>Order the hole drink (or the no-alcohol swap, same points). You don't have to finish it.</li>
+   <li>Start the hole clock. Stay at least ${S.minStay} minutes.</li>
+   <li>Do the challenge on the screen.</li>
+   <li>Drink a water and grab a bite when you can.</li>
+   <li>When the clock's green, putt out and walk to the next stop.</li></ol></div>
+  <div class="card rules"><h3>Points</h3><table>
+   <tr><td>Had the hole drink or the swap</td><td>+2</td></tr>
+   <tr><td>Did the challenge</td><td>+3</td></tr>
+   <tr><td>Drank a water</td><td>+1</td></tr>
+   <tr><td>Ate something</td><td>+1</td></tr>
+   <tr><td>Last one still sipping</td><td>+1</td></tr>
+   <tr><td>Style point (group votes: best story, best toast, best move)</td><td>+1</td></tr>
+   <tr><td>⏱️ Group stayed ${S.minStay}+ minutes (everyone)</td><td>+${STAY_BONUS}</td></tr>
+   <tr><td>Group left early (everyone)</td><td>${SPEED_PEN}</td></tr>
+   <tr><td>Chugged (finished in one go or under 5 min)</td><td>-3</td></tr>
+   <tr><td>Spilled a drink</td><td>-1</td></tr>
+   <tr><td>Mulligan: skip one drink, keep the 2 points (once per round)</td><td>+2</td></tr></table></div>
+  <div class="card rules"><h3>Why it works</h3><p style="margin:0">The challenge is worth more than the drink, and water, food and being the slowest sipper all score. So the smart play is to take your time, eat, hydrate and be fun. A full 18 at ${S.minStay} minutes a stop plus walking is about 7 to 8 hours: start after lunch, finish at the pub.</p></div>
+  <div class="card rules"><h3>Look after each other</h3><p style="margin:0">Swap to no-alcohol any time, no shame and no lost points. Take a Mulligan if you need one. Swim-up bars and the pool don't mix with too many drinks: sit out a swim if you're feeling it. Tip the bartenders.</p></div>
+  <div class="card muted">Works offline. Scores save on this phone. To move the game to another phone, use Copy game code on the Board.</div>`;
+}
+
+render();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
