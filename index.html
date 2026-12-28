@@ -97,6 +97,12 @@ h3{margin:0 0 8px;font:800 17px var(--rf)}
 .me{background:rgb(255 255 255/.35);border-radius:16px;padding:12px 10px;margin:0 -10px}
 .you{font:800 10px var(--rf);text-transform:uppercase;letter-spacing:1px;color:var(--sea);margin-left:6px}
 .banner{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.inst ol{padding-left:0;margin:8px 0 0;list-style:none;counter-reset:st}
+.inst li{counter-increment:st;display:flex;gap:10px;align-items:flex-start;padding:7px 0;font-size:15px}
+.inst li:before{content:counter(st);flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:800 13px var(--rf);color:#fff;background:linear-gradient(180deg,var(--sea2),var(--sea))}
+.inst .gl{display:inline-block;vertical-align:-4px;width:20px;height:20px;padding:1px;border-radius:6px;background:rgb(255 255 255/.7);border:1px solid var(--gb)}
+.inst .gl svg{width:100%;height:100%;fill:none;stroke:#0a7aff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.inst .ico{width:44px;height:44px;border-radius:11px;flex:none;box-shadow:0 2px 8px rgb(0 0 0/.15)}
 </style>
 </head>
 <body>
@@ -292,6 +298,50 @@ function render(soft){
   if(!soft)window.scrollTo(0,0);
 }
 
+
+// ---------- ADD TO HOME SCREEN ----------
+const UA=navigator.userAgent;
+const isSA=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const isIOS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isInApp=/Instagram|FBAN|FBAV|FB_IAB|Line\/|Snapchat|TikTok|musical_ly|LinkedInApp|Twitter|GSA\//.test(UA);
+const isAndroid=/Android/.test(UA);
+let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(S.tab==='rules'||S.tab==='play')render(true)});
+addEventListener('appinstalled',()=>{bip=null;render(true)});
+const G={share:'<span class="gl"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11v9h12v-9"/></svg></span>',
+ dots:'<span class="gl"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/></svg></span>',
+ plus:'<span class="gl"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span>',
+ vdots:'<span class="gl"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="18" r="1.2"/></svg></span>'};
+function installSteps(){
+  if(isInApp)return `<p style="margin:6px 0 0">You opened this inside another app, which can't save it. Open it in your phone's browser first:</p><ol>
+   <li><span>Tap ${G.dots} or ${G.vdots} at the top or bottom corner of this screen.</span></li>
+   <li><span>Tap <b>Open in browser</b> (or <b>Open in Safari</b>).</span></li>
+   <li><span>Then come back to this card for the last steps.</span></li></ol>
+   <button class="btn alt" style="width:100%;margin-top:6px" id="cplink">Copy the link instead</button>`;
+  if(isIOS&&/CriOS|FxiOS|EdgiOS/.test(UA))return `<ol>
+   <li><span>Tap ${G.share} <b>Share</b> at the top right, next to the web address.</span></li>
+   <li><span>Tap <b>Add to Home Screen</b>. If you don't see it, tap <b>More</b> and find it in the list.</span></li>
+   <li><span>Tap <b>Add</b>. Bar Golf is now on your Home Screen.</span></li></ol>`;
+  if(isIOS)return `<ol>
+   <li><span>Tap ${G.share} <b>Share</b> at the bottom of Safari. On newer iPhones, tap ${G.dots} at the bottom right first, then <b>Share</b>.</span></li>
+   <li><span>Scroll down and tap ${G.plus} <b>Add to Home Screen</b>. Not there? Tap <b>View More</b> or <b>Edit Actions</b> to find it.</span></li>
+   <li><span>If you see <b>Open as Web App</b>, leave it on. Tap <b>Add</b> at the top right.</span></li></ol>`;
+  if(bip)return `<p style="margin:6px 0 0">One tap and it's on your Home Screen.</p><button class="btn" style="width:100%;margin-top:6px" id="instbtn">Add Bar Golf to Home Screen</button>`;
+  if(isAndroid)return `<ol>
+   <li><span>Tap ${G.vdots} at the top right of Chrome.</span></li>
+   <li><span>Tap <b>Add to Home screen</b> (or <b>Install app</b>).</span></li>
+   <li><span>Tap <b>Install</b> or <b>Add</b>.</span></li></ol>`;
+  return `<p style="margin:6px 0 0">Open this link on your phone, then come back here for the steps.</p>`}
+function installCard(where){
+  if(isSA())return '';
+  if(where==='setup'&&localStorage.getItem('bargolf-inst-hide'))return '';
+  return `<div class="card inst"><div class="row" style="gap:12px"><img class="ico" src="apple-icon-2.png" alt=""><div class="sp"><h3 style="margin:0">Put Bar Golf on your Home Screen</h3><div class="muted">Opens full screen like an app, one tap from your phone.</div></div></div>
+  ${installSteps()}
+  <div class="muted" style="margin-top:8px">Saved it before and see a plain icon? Delete it and add it again to get the new logo.</div>
+  ${where==='setup'?'<button class="mini" style="margin-top:10px" id="insthide">Hide this</button>':''}</div>`}
+function wireInstall(){
+  if($('#insthide'))$('#insthide').onclick=()=>{localStorage.setItem('bargolf-inst-hide','1');render(true)};
+  if($('#instbtn'))$('#instbtn').onclick=async()=>{if(!bip)return;bip.prompt();await bip.userChoice;bip=null;render(true)};
+  if($('#cplink'))$('#cplink').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(location.origin+location.pathname).then(()=>toast('Link copied. Paste it in Safari or Chrome.'))}}
 function whoBar(){const me=S.players.find(p=>p.id===Y.me);if(!me)return'';
   return `<div class="card banner"><span class="sp">Playing as <strong>${esc(me.name)}</strong></span><button class="mini" id="chgme">Not you?</button><button class="mini" id="toset2">Players / exit</button></div>`}
 function wireWho(){if($('#chgme'))$('#chgme').onclick=()=>{Y.me=null;save();S.tab='play';S.view=null;render()};
@@ -305,8 +355,8 @@ function setup(){
   <p style="margin:0">Points, not speed. Do the challenge at each bar, drink water, eat something, and stay at least ${S.minStay} minutes. Leaving early or chugging costs points. Full rules under Rules.</p></div>`}
   <button class="btn" style="width:100%" id="go" ${S.players.length?'':'disabled'}>${on?'Back to the game':'Tee off at hole 1'}</button>
   ${on?'<button class="btn alt" style="width:100%;margin-top:10px" id="stop">End the game (back to this screen for everyone)</button>':''}
-  <button class="btn alt" style="width:100%;margin-top:10px" id="inv">Send the link to the group</button>`;
-  $('#inv').onclick=share;
+  <button class="btn alt" style="width:100%;margin-top:10px" id="inv">Send the link to the group</button>${installCard('setup')}`;
+  $('#inv').onclick=share;wireInstall();
   const draw=()=>{$('#pl').innerHTML=S.players.map(p=>`<div class="row" style="padding:6px 0"><span class="sp pname">${esc(p.name)}${p.id===Y.me?'<span class="you">you</span>':''}</span>${p.id===Y.me?'':`<button class="mini" data-me="${p.id}">This is me</button>`}<button class="mini" data-rn="${p.id}">Rename</button><button class="mini" data-x="${p.id}">Remove</button></div>`).join('')||'<div class="muted">No players yet</div>';
     $('#go').disabled=!S.players.length;
     document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{if(!confirm('Remove this player from the game on every phone?'))return;set('p/'+b.dataset.x,null);if(Y.me===b.dataset.x){Y.me=null;save()}draw()});
@@ -419,6 +469,7 @@ function course(){
 function rules(){
   clearInterval(tick);$('#hdr').textContent='Rules';
   app.innerHTML=`<div class="card hole-top"><h2>How we play</h2><div class="meta">Points, not speed. Most points wins. Nobody wins by drinking fastest.</div></div>
+  ${installCard('rules')}
   <div class="card rules"><h3>At every stop</h3><ol style="padding-left:20px;margin:0">
    <li>Order the hole drink (or the no-alcohol swap, same points). You don't have to finish it.</li>
    <li>Start the hole clock. Stay at least ${S.minStay} minutes.</li>
@@ -440,6 +491,7 @@ function rules(){
   <div class="card rules"><h3>Why it works</h3><p style="margin:0">The challenge is worth more than the drink, and water, food and being the slowest sipper all score. So the smart play is to take your time, eat, hydrate and be fun. A full 18 at ${S.minStay} minutes a stop plus walking is about 7 to 8 hours: start after lunch, finish at the pub.</p></div>
   <div class="card rules"><h3>Look after each other</h3><p style="margin:0">Swap to no-alcohol any time, no shame and no lost points. Take a Mulligan if you need one. Swim-up bars and the pool don't mix with too many drinks: sit out a swim if you're feeling it. Tip the bartenders.</p></div>
   <div class="card muted">Scores show on every phone in the game, live. No signal? Keep tapping: it saves on this phone and catches up when you're back online.</div>`;
+  wireInstall();
 }
 
 render();syncStart();
