@@ -88,10 +88,17 @@ h3{margin:0 0 8px;font:800 17px var(--rf)}
 .toast.show{opacity:1}
 .award{display:flex;gap:10px;align-items:center;padding:7px 0}
 .award i{width:10px;height:10px;border-radius:50%;flex:none}
+.hr{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+#sync{font:700 11px var(--rf);color:var(--mute);display:flex;align-items:center;gap:5px}
+#sync i{width:7px;height:7px;border-radius:50%;background:#9aa7ae}
+#sync.live{color:var(--good)}#sync.live i{background:var(--good);box-shadow:0 0 0 3px rgb(10 143 122/.18)}
+.me{background:rgb(255 255 255/.35);border-radius:16px;padding:12px 10px;margin:0 -10px}
+.you{font:800 10px var(--rf);text-transform:uppercase;letter-spacing:1px;color:var(--sea);margin-left:6px}
+.banner{display:flex;align-items:center;gap:10px;padding:10px 14px}
 </style>
 </head>
 <body>
-<header><div><h1>Bar Golf</h1><small>Beaches Turks &amp; Caicos</small></div><small id="hdr"></small></header>
+<header><div><h1>Bar Golf</h1><small>Beaches Turks &amp; Caicos</small></div><div class="hr"><small id="hdr"></small><span id="sync"><i></i>Offline</span></div></header>
 <main id="app"></main>
 <nav id="nav">
   <button data-t="play"><svg viewBox="0 0 24 24"><path d="M6 21V4"/><path d="M6 4h11l-2.5 4L17 12H6"/></svg>Play</button>
@@ -173,13 +180,83 @@ const ITEMS = [
 const STAY_BONUS=1, SPEED_PEN=-2;
 
 // ---------- STATE ----------
-const KEY='bargolf-tci-v1';
-let S = load();
-function fresh(){return {players:[],order:COURSE.map(c=>c.id),off:COURSE.filter(c=>c.off||c.bonus).map(c=>c.id),scores:{},timers:{},cur:0,minStay:20,tab:'play',reveal:{}}}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.players){
-  // add any new course ids
-  COURSE.forEach(c=>{if(!s.order.includes(c.id)){s.order.push(c.id);if(c.off||c.bonus)s.off.push(c.id)}});return s}}catch(e){}return fresh()}
-function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+// Shared game lives in Y.L: path -> [value, time, phone]. Newest time wins, so every phone ends up the same.
+const OLD='bargolf-tci-v1',YK='bargolf-tci-sync1',UK='bargolf-tci-ui1';
+const rid=n=>{const a='abcdefghijkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(n));return [...r].map(x=>a[x%a.length]).join('')};
+let Y=loadY();
+let S=Object.assign({tab:'play',cur:0},(()=>{try{return JSON.parse(localStorage.getItem(UK))||{}}catch(e){return{}}})());
+function loadY(){try{const y=JSON.parse(localStorage.getItem(YK));if(y&&y.room&&y.L)return y}catch(e){}
+  const y={room:rid(8),cid:rid(10),me:null,L:{}};
+  try{const o=JSON.parse(localStorage.getItem(OLD));if(o&&o.players){const t=Date.now(),put=(k,v)=>y.L[k]=[v,t,y.cid];
+    o.players.forEach((p,i)=>put('p/'+p.id,{name:p.name,n:t+i}));
+    for(const h in o.scores||{})for(const pid in o.scores[h])for(const k in o.scores[h][pid])if(o.scores[h][pid][k])put(`s/${h}/${pid}/${k}`,true);
+    for(const h in o.timers||{}){const x=o.timers[h];if(x&&x.start){put(`t/${h}/start`,x.start);if(x.end)put(`t/${h}/end`,x.end)}}
+    for(const h in o.reveal||{})put('rv/'+h,1);
+    if(o.order)put('order',o.order);if(o.off)put('off',o.off);if(o.minStay)put('minStay',o.minStay)}}catch(e){}
+  return y}
+function derive(){const L=Y.L,r=L.reset?L.reset[1]:0,ps=[],sc={},tm={},rv={};
+  for(const k in L){const [v,ts]=L[k],a=k.split('/');
+    if(a[0]==='p'){if(v&&v.name)ps.push({id:a[1],name:v.name,n:v.n||0});continue}
+    if((a[0]==='s'||a[0]==='t'||a[0]==='rv')&&ts<r)continue;
+    if(a[0]==='s'&&v){((sc[a[1]]=sc[a[1]]||{})[a[2]]=sc[a[1]][a[2]]||{})[a[3]]=true}
+    else if(a[0]==='t'&&v){(tm[a[1]]=tm[a[1]]||{})[a[2]]=v}
+    else if(a[0]==='rv'&&v)rv[a[1]]=1}
+  for(const h in tm)if(!tm[h].start)delete tm[h];
+  S.players=ps.sort((x,y)=>x.n-y.n);S.scores=sc;S.timers=tm;S.reveal=rv;
+  S.order=(L.order?L.order[0]:COURSE.map(c=>c.id)).slice();
+  S.off=(L.off?L.off[0]:COURSE.filter(c=>c.off||c.bonus).map(c=>c.id)).slice();
+  COURSE.forEach(c=>{if(!S.order.includes(c.id)){S.order.push(c.id);if(c.off||c.bonus)S.off.push(c.id)}});
+  S.minStay=L.minStay?L.minStay[0]:20}
+function save(){localStorage.setItem(YK,JSON.stringify(Y));localStorage.setItem(UK,JSON.stringify({tab:S.tab,cur:S.cur}))}
+function set(path,v){let t=Date.now();const c=Y.L[path];if(c&&c[1]>=t)t=c[1]+1;Y.L[path]=[v,t,Y.cid];derive();save();pub(path)}
+function merge(path,e){if(!Array.isArray(e)||typeof e[1]!=='number')return false;const c=Y.L[path];
+  if(c&&(e[1]<c[1]||(e[1]===c[1]&&String(e[2])<=String(c[2]))))return false;Y.L[path]=e;return true}
+derive();
+// join a group game from an invite link (?g=code)
+(function(){const g=new URLSearchParams(location.search).get('g');if(!g||!/^[a-z0-9]{4,16}$/.test(g)||g===Y.room)return;
+  if(S.players.length&&!confirm('Join the group game? This phone\'s own game will be replaced by the group one.'))return;
+  Y={room:g,cid:Y.cid,me:null,L:{}};S.cur=0;S.tab='play';derive();save()})();
+const invite=()=>location.origin+location.pathname+'?g='+Y.room;
+async function share(){const u=invite(),text='Bar Golf at Beaches. Open this on your phone, tap your name and score yourself:';
+  try{if(navigator.share){await navigator.share({title:'Bar Golf',text,url:u});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text+' '+u);toast('Invite link copied. Text it to the group.')}catch(e){prompt('Copy this link and text it to the group:',u)}}
+
+// ---------- LIVE SYNC (free public MQTT relays, no account) ----------
+// Each tap is one tiny saved ("retained") message per score, so a phone that opens later gets everything.
+const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
+const te=new TextEncoder(),td=new TextDecoder();
+const mstr=x=>{const b=te.encode(x);return [b.length>>8,b.length&255,...b]};
+const mlen=n=>{const o=[];do{let d=n%128;n=Math.floor(n/128);if(n)d|=128;o.push(d)}while(n);return o};
+const mpkt=(h,body)=>new Uint8Array([h,...mlen(body.length),...body]);
+const base=()=>'bgtci1/'+Y.room+'/';
+const conns=BROKERS.map(url=>({url,ws:null,ok:false,retry:0,t:null}));
+function syncBadge(){const n=conns.filter(c=>c.ok).length,el=$('#sync');if(!el)return;el.classList.toggle('live',!!n);
+  el.innerHTML=n?'<i></i>Live, all phones':'<i></i>'+(navigator.onLine===false?'Offline, saves here':'Connecting')}
+function pubOn(c,path){if(!c.ok||!Y.L[path])return;try{c.ws.send(mpkt(0x31,[...mstr(base()+path),...te.encode(JSON.stringify(Y.L[path]))]))}catch(e){}}
+function pub(path){conns.forEach(c=>pubOn(c,path))}
+function mqOpen(c){clearTimeout(c.t);if(c.ws)return;let ws;try{ws=new WebSocket(c.url,'mqtt')}catch(e){return mqLater(c)}
+  c.ws=ws;ws.binaryType='arraybuffer';let buf=new Uint8Array(0);const room=Y.room;
+  ws.onopen=()=>ws.send(mpkt(0x10,[...mstr('MQTT'),4,2,0,30,...mstr('bg'+Y.cid+rid(6))]));
+  ws.onmessage=e=>{const n=new Uint8Array(e.data),b=new Uint8Array(buf.length+n.length);b.set(buf);b.set(n,buf.length);buf=b;
+    for(;;){if(buf.length<2)return;let i=1,m=1,l=0,d;do{if(i>=buf.length)return;d=buf[i++];l+=(d&127)*m;m*=128}while(d&128);
+      if(buf.length<i+l)return;const h=buf[0],p=buf.slice(i,i+l);buf=buf.slice(i+l);if(room===Y.room)mqPkt(c,ws,h,p)}};
+  ws.onclose=ws.onerror=()=>{if(c.ws!==ws)return;c.ws=null;c.ok=false;clearInterval(c.ping);syncBadge();mqLater(c)}}
+function mqLater(c){clearTimeout(c.t);c.t=setTimeout(()=>mqOpen(c),Math.min(30000,1000*2**c.retry++))}
+function mqClose(c){clearTimeout(c.t);clearInterval(c.ping);const ws=c.ws;c.ws=null;c.ok=false;try{ws&&ws.close()}catch(e){}syncBadge()}
+function mqPkt(c,ws,h,p){const t=h>>4;
+  if(t===2){if(p[1]!==0)return ws.close();c.ok=true;c.retry=0;ws.send(mpkt(0x82,[0,1,...mstr(base()+'#'),0]));
+    clearInterval(c.ping);c.ping=setInterval(()=>{try{ws.send(new Uint8Array([0xC0,0]))}catch(e){}},20000);
+    Object.keys(Y.L).forEach(k=>pubOn(c,k));syncBadge()}
+  else if(t===3){const tl=(p[0]<<8)|p[1],tp=td.decode(p.subarray(2,2+tl)),q=(h>>1)&3,body=td.decode(p.subarray(2+tl+(q?2:0)));
+    if(!body||!tp.startsWith(base()))return;let e;try{e=JSON.parse(body)}catch(x){return}
+    if(merge(tp.slice(base().length),e))remoteChanged()}}
+let rcT=null;
+function remoteChanged(){clearTimeout(rcT);rcT=setTimeout(()=>{derive();save();
+  const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))return;const y=window.scrollY;render(true);window.scrollTo(0,y)},150)}
+function syncStart(){conns.forEach(c=>{c.retry=0;mqOpen(c)});syncBadge()}
+function syncRestart(){conns.forEach(mqClose);syncStart()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')conns.forEach(c=>{if(!c.ws){c.retry=0;mqOpen(c)}})});
+addEventListener('online',()=>conns.forEach(c=>{if(!c.ws){c.retry=0;mqOpen(c)}}));addEventListener('offline',syncBadge);
 const byId=id=>COURSE.find(c=>c.id===id);
 const holes=()=>S.order.filter(id=>!S.off.includes(id)).map(byId).filter(Boolean);
 
@@ -198,28 +275,29 @@ function fmt(ms){ms=Math.max(0,ms);const m=Math.floor(ms/60000),s=Math.floor(ms%
 function setTab(t){S.tab=t;save();render()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
 
-function render(){
+function render(soft){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
-  if(!S.players.length&&S.tab==='play'){return setup()}
+  if(!S.players.length&&S.tab==='play'){setup();if(!soft)window.scrollTo(0,0);return}
   ({play,board,course,rules})[S.tab]();
-  window.scrollTo(0,0);
+  if(!soft)window.scrollTo(0,0);
 }
 
 function setup(){
   $('#hdr').textContent='';
-  app.innerHTML=`<div class="card hole-top"><h2>Who's playing?</h2><div class="meta">Add everyone in the group. One phone keeps score for all (pass it around or pick a scorekeeper).</div></div>
+  app.innerHTML=`<div class="card hole-top"><h2>Who's playing?</h2><div class="meta">Add everyone in the group, then send the invite. Each person opens it on their own phone and taps their own score. Every phone shows the same board, live.</div></div>
   <div class="card"><div class="row"><input type="text" id="pn" placeholder="Player name" autocomplete="off"><button class="btn" id="add">Add</button></div>
   <div id="pl" style="margin-top:10px"></div></div>
   <div class="card"><div class="lbl">How it works in 10 seconds</div>
   <p style="margin:0">Points, not speed. Do the challenge at each bar, drink water, eat something, and stay at least ${S.minStay} minutes. Leaving early or chugging costs points. Full rules under Rules.</p></div>
+  <button class="btn alt" style="width:100%;margin-bottom:10px" id="inv">Send the invite link</button>
   <button class="btn" style="width:100%" id="go" ${S.players.length?'':'disabled'}>Tee off at hole 1</button>`;
+  $('#inv').onclick=share;
   const draw=()=>{$('#pl').innerHTML=S.players.map(p=>`<div class="row" style="padding:6px 0"><span class="sp pname">${esc(p.name)}</span><button class="mini" data-x="${p.id}">✕</button></div>`).join('')||'<div class="muted">No players yet</div>';
-    $('#go').disabled=!S.players.length;document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{S.players=S.players.filter(p=>p.id!==b.dataset.x);save();draw()})};
-  const add=()=>{const v=$('#pn').value.trim();if(!v)return;S.players.push({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:v});$('#pn').value='';save();draw();$('#pn').focus()};
+    $('#go').disabled=!S.players.length;document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{set('p/'+b.dataset.x,null);if(Y.me===b.dataset.x){Y.me=null;save()}draw()})};
+  const add=()=>{const v=$('#pn').value.trim();if(!v)return;const id='p'+Date.now().toString(36)+rid(3);set('p/'+id,{name:v,n:Date.now()});if(!Y.me){Y.me=id;save()}$('#pn').value='';draw();$('#pn').focus()};
   $('#add').onclick=add;$('#pn').onkeydown=e=>{if(e.key==='Enter')add()};
-  $('#go').onclick=()=>{S._started=true;save();play()};
+  $('#go').onclick=()=>{S.tab='play';save();play()};
   draw();
-  if(S.players.length&&S._started){}
 }
 
 let tick=null;
@@ -229,8 +307,12 @@ function play(){
   if(S.cur>=H.length)S.cur=H.length-1;
   const h=H[S.cur],t=S.timers[h.id]||{};
   $('#hdr').textContent=`Hole ${S.cur+1}/${H.length}`;
-  const sc=S.scores[h.id]=S.scores[h.id]||{};
+  const me=S.players.find(p=>p.id===Y.me),order=me?[me,...S.players.filter(p=>p!==me)]:S.players;
+  let gi=-1,gt=0;H.forEach((x,i)=>{const z=S.timers[x.id];if(z&&z.start>gt){gt=z.start;gi=i}});
   app.innerHTML=`
+  ${gi>=0&&gi!==S.cur&&Date.now()-gt<4*3600000?`<div class="card banner"><span class="sp">The group is at <strong>${esc(H[gi].name)}</strong> (hole ${gi+1})</span><button class="btn sm" id="gogrp">Go there</button></div>`:''}
+  ${me?'':`<div class="card"><div class="lbl">Which one is you?</div><div class="chips">${S.players.map(p=>`<button class="chip" data-me="${p.id}">${esc(p.name)}</button>`).join('')}</div>
+   <div class="row" style="margin-top:10px"><input type="text" id="pnme" placeholder="Not listed? Add your name" autocomplete="off"><button class="btn sm" id="addme">Add</button></div></div>`}
   <div class="card hole-top"><div class="n">Hole ${S.cur+1} of ${H.length}${h.bonus?' · bonus':''}</div><h2>${esc(h.name)}</h2>
    <div class="meta">${esc(h.kind)} · ${esc(h.village)}<br>${esc(h.hours)}</div></div>
   <div class="card"><div class="lbl">The drink</div><div class="drink">${esc(h.drink)}</div><div class="swap">No-alcohol swap (same points): ${esc(h.swap)}</div>
@@ -239,35 +321,38 @@ function play(){
    <div style="font-size:16px">${esc(h.ch.text)}</div>
    ${h.ch.answer?(S.reveal[h.id]?`<div class="answer">${esc(h.ch.answer)}</div>`:`<button class="btn alt sm" style="margin-top:8px" id="rev">Show answer</button>`):''}</div>
   <div class="card" id="clockc"></div>
-  <div class="card"><div class="lbl">Scorecard · tap what each player did</div>${S.players.map(p=>playerRow(h,p)).join('')}</div>
+  <div class="card"><div class="lbl">Scorecard · tap what each player did</div>${order.map(p=>playerRow(h,p)).join('')}</div>
   <div class="row"><button class="btn alt" id="prev" ${S.cur?'':'disabled'}>← Prev</button><span class="sp"></span><button class="btn" id="next">${S.cur<H.length-1?'Next hole →':'See the board'}</button></div>`;
-  if($('#rev'))$('#rev').onclick=()=>{S.reveal[h.id]=1;save();play()};
+  if($('#rev'))$('#rev').onclick=()=>{set('rv/'+h.id,1);play()};
+  if($('#gogrp'))$('#gogrp').onclick=()=>{S.cur=gi;save();play();window.scrollTo(0,0)};
+  document.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>{Y.me=b.dataset.me;save();play()});
+  if($('#addme')){const am=()=>{const v=$('#pnme').value.trim();if(!v)return;const id='p'+Date.now().toString(36)+rid(3);set('p/'+id,{name:v,n:Date.now()});Y.me=id;save();play()};$('#addme').onclick=am;$('#pnme').onkeydown=e=>{if(e.key==='Enter')am()}}
   $('#prev').onclick=()=>{S.cur--;save();play()};
   $('#next').onclick=()=>{if(t.start&&!t.end){toast('Putt out first (stop the clock)');return}if(S.cur<H.length-1){S.cur++;save();play()}else setTab('board')};
-  document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{
-    const pid=c.dataset.p,k=c.dataset.k,r=sc[pid]=sc[pid]||{};
-    if(k==='mull'&&!r.mull&&mullUsed(pid,h.id)){toast('Mulligan already used this round');return}
-    r[k]=!r[k];save();
+  document.querySelectorAll('.chip[data-k]').forEach(c=>c.onclick=()=>{
+    const pid=c.dataset.p,k=c.dataset.k,was=!!((S.scores[h.id]||{})[pid]||{})[k];
+    if(k==='mull'&&!was&&mullUsed(pid,h.id)){toast('Mulligan already used this round');return}
+    set(`s/${h.id}/${pid}/${k}`,!was);const r=(S.scores[h.id]||{})[pid]||{};
     const it=ITEMS.find(i=>i.k===k);if(r[k]&&k==='chug')toast('Sip, don\'t chug! -3');
     c.classList.toggle('on',!!r[k]);
     document.querySelector(`[data-pt="${pid}"]`).textContent=`${holePts(h.id,pid)} this hole · ${total(pid)} total`;
   });
   drawClock(h);clearInterval(tick);tick=setInterval(()=>{if(S.tab==='play')drawClock(h,true)},1000);
 }
-function playerRow(h,p){const r=(S.scores[h.id]||{})[p.id]||{};
-  return `<div class="player"><div class="row"><span class="pname sp">${esc(p.name)}</span><span class="pts" data-pt="${p.id}">${holePts(h.id,p.id)} this hole · ${total(p.id)} total</span></div>
+function playerRow(h,p){const r=(S.scores[h.id]||{})[p.id]||{},me=p.id===Y.me;
+  return `<div class="player${me?' me':''}"><div class="row"><span class="pname sp">${esc(p.name)}${me?'<span class="you">you</span>':''}</span><span class="pts" data-pt="${p.id}">${holePts(h.id,p.id)} this hole · ${total(p.id)} total</span></div>
   <div class="chips">${ITEMS.map(i=>`<button class="chip ${i.neg?'neg':''} ${i.mull?'mull':''} ${r[i.k]?'on':''}" data-p="${p.id}" data-k="${i.k}">${i.lbl}<small>${i.pts>0?'+':''}${i.pts}</small></button>`).join('')}</div></div>`}
 function drawClock(h,soft){
   const el=$('#clockc');if(!el)return;const t=S.timers[h.id]||{};const need=S.minStay*60000;
-  if(!t.start){if(soft)return;el.innerHTML=`<div class="lbl">Hole clock · stay ${S.minStay} min</div><div class="muted" style="margin-bottom:10px">Start it when the group gets their drinks. Stay ${S.minStay}+ minutes: everyone gets +${STAY_BONUS}. Leave early: everyone gets ${SPEED_PEN}.</div><button class="btn coral" style="width:100%" id="tee">Start the clock ⏱️</button>`;
-    $('#tee').onclick=()=>{S.timers[h.id]={start:Date.now()};save();drawClock(h)};return}
+  if(!t.start){if(soft)return;el.innerHTML=`<div class="lbl">Hole clock · stay ${S.minStay} min</div><div class="muted" style="margin-bottom:10px">Start it when the group gets their drinks. Stay ${S.minStay}+ minutes: everyone gets +${STAY_BONUS}. Leave early: everyone gets ${SPEED_PEN}.</div><button class="btn coral" style="width:100%" id="tee">Start the clock</button>`;
+    $('#tee').onclick=()=>{set(`t/${h.id}/end`,null);set(`t/${h.id}/start`,Date.now());drawClock(h)};return}
   const el2=(t.end||Date.now())-t.start,done=el2>=need,pct=Math.min(100,el2/need*100);
   if(t.end){el.innerHTML=`<div class="lbl">Hole clock</div><div class="row"><div class="clock sp">${fmt(el2)}</div><b style="color:${done?'var(--good)':'var(--bad)'}">${done?'Stayed the time +'+STAY_BONUS:'Left early '+SPEED_PEN}</b></div><button class="btn alt sm" id="reopen">Undo, clock back on</button>`;
-    $('#reopen').onclick=()=>{delete S.timers[h.id].end;save();play()};return}
+    $('#reopen').onclick=()=>{set(`t/${h.id}/end`,null);play()};return}
   el.innerHTML=`<div class="lbl">Hole clock · stay ${S.minStay} min</div><div class="row"><div class="clock sp">${fmt(el2)}</div><span class="muted">${done?'Time made, putt out when ready':fmt(need-el2)+' to go'}</span></div>
    <div class="bar"><i style="width:${pct}%;background:${done?'var(--good)':'var(--sun)'}"></i></div>
    <button class="btn ${done?'':'alt'}" style="width:100%" id="putt">Putt out (done here)</button>`;
-  $('#putt').onclick=()=>{if(!done&&!confirm(`Only ${fmt(el2)} so far. Leaving now costs everyone ${SPEED_PEN}. Leave anyway?`))return;S.timers[h.id].end=Date.now();save();play()};
+  $('#putt').onclick=()=>{if(!done&&!confirm(`Only ${fmt(el2)} so far. Leaving now costs everyone ${SPEED_PEN}. Leave anyway?`))return;set(`t/${h.id}/end`,Date.now());play()};
 }
 
 function board(){
@@ -285,19 +370,16 @@ function board(){
    <div class="award"><i style="background:#e0524a"></i><span>Chug shame: <strong>${best('ch')}</strong></span></div></div>
   <div class="card"><h3>By hole</h3><div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13px;white-space:nowrap"><tr><td></td>${H.map((h,i)=>`<td style="padding:4px 6px;color:var(--mute)">${i+1}</td>`).join('')}</tr>
    ${S.players.map(p=>`<tr><td style="padding:4px 6px;font-weight:700">${esc(p.name)}</td>${H.map(h=>{const v=holePts(h.id,p.id);return `<td style="padding:4px 6px;text-align:center;color:${v<0?'var(--bad)':'inherit'}">${(S.scores[h.id]||{})[p.id]?v:'·'}</td>`}).join('')}</tr>`).join('')}</table></div></div>
-  <div class="card"><h3>Share and move</h3>
-   <button class="btn" style="width:100%;margin-bottom:8px" id="share">Share standings (text)</button>
-   <button class="btn alt" style="width:100%;margin-bottom:8px" id="exp">Copy game code (move to another phone)</button>
-   <textarea id="code" placeholder="Paste a game code here to load it"></textarea>
-   <button class="btn alt" style="width:100%;margin-top:8px" id="imp">Load game code</button></div>
+  <div class="card"><h3>Share</h3>
+   <button class="btn" style="width:100%;margin-bottom:8px" id="inv">Invite players (link)</button>
+   <button class="btn alt" style="width:100%" id="share">Share standings (text)</button></div>
   <div class="card"><h3>Players</h3><div class="row"><input type="text" id="pn2" placeholder="Add a late arrival"><button class="btn" id="add2">Add</button></div>
    <button class="btn alt" style="width:100%;margin-top:10px" id="reset">New round (clears scores)</button></div>`;
   const txt=()=>'Bar Golf, Beaches TCI\n'+rows.map((r,i)=>`${i+1}. ${r.p.name}: ${r.t}`).join('\n')+`\n${played}/${H.length} holes`;
   $('#share').onclick=async()=>{try{if(navigator.share)await navigator.share({text:txt()});else{await navigator.clipboard.writeText(txt());toast('Copied')}}catch(e){}};
-  $('#exp').onclick=async()=>{const c='BG1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('#code').value=c;try{await navigator.clipboard.writeText(c);toast('Game code copied. Text it to the next phone.')}catch(e){$('#code').select();toast('Select and copy the code')}};
-  $('#imp').onclick=()=>{const v=$('#code').value.trim();try{if(!v.startsWith('BG1:'))throw 0;const s=JSON.parse(decodeURIComponent(escape(atob(v.slice(4)))));if(!s.players)throw 0;if(!confirm('Replace this phone\'s game with the pasted one?'))return;S=s;S.tab='board';save();toast('Game loaded');render()}catch(e){toast('That code didn\'t work')}};
-  $('#add2').onclick=()=>{const v=$('#pn2').value.trim();if(!v)return;S.players.push({id:'p'+Date.now().toString(36),name:v});save();board()};
-  $('#reset').onclick=()=>{if(!confirm('Start a new round? Scores and clocks clear, players stay.'))return;S.scores={};S.timers={};S.cur=0;S.reveal={};save();setTab('play')};
+  $('#inv').onclick=share;
+    $('#add2').onclick=()=>{const v=$('#pn2').value.trim();if(!v)return;set('p/p'+Date.now().toString(36)+rid(3),{name:v,n:Date.now()});board()};
+  $('#reset').onclick=()=>{if(!confirm('Start a new round? Scores and clocks clear on every phone, players stay.'))return;set('reset',1);S.cur=0;save();setTab('play')};
 }
 
 function course(){
@@ -308,11 +390,11 @@ function course(){
     return `<div class="course-item ${off?'off':''}"><span class="num">${n||'·'}</span><span class="sp" data-j="${id}"><strong>${esc(c.name)}</strong><br><span class="muted">${esc(c.drink)} · ${esc(c.village)}${c.src==='O'?' · not confirmed this year':''}</span></span>
     <button class="mini" data-u="${i}">↑</button><button class="mini" data-d="${i}">↓</button><button class="mini" data-o="${id}">${off?'Add':'Skip'}</button></div>`}).join('')}</div>
   <div class="card muted"><strong>Where this list comes from.</strong> Restaurants, hours, Cricketer's Pub, The Dive, Brü, Butch's mini martinis, Soy's sake and the Jerk Truck's Red Stripe are from the resort's own dining page. The swim-up bars, Kelly's and Turtles come from a 2026 guest guide. The Dirty Monkey and Club Liquid come from a 2023 guide, so check they're still there. The resort says it has 14 bars but doesn't name them all online; we couldn't confirm a piano bar or the Key West Village bar names. Found a bar we missed? Use it in place of any stop.</div>`;
-  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.minStay=+b.dataset.m;save();course()});
-  const mv=(i,d)=>{const j=i+d;if(j<0||j>=S.order.length)return;[S.order[i],S.order[j]]=[S.order[j],S.order[i]];save();course()};
+  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{set('minStay',+b.dataset.m);course()});
+  const mv=(i,d)=>{const j=i+d;if(j<0||j>=S.order.length)return;const o=S.order.slice();[o[i],o[j]]=[o[j],o[i]];set('order',o);course()};
   document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>mv(+b.dataset.u,-1));
   document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>mv(+b.dataset.d,1));
-  document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const id=b.dataset.o;S.off=S.off.includes(id)?S.off.filter(x=>x!==id):[...S.off,id];save();course()});
+  document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const id=b.dataset.o;set('off',S.off.includes(id)?S.off.filter(x=>x!==id):[...S.off,id]);course()});
   document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const i=holes().findIndex(h=>h.id===b.dataset.j);if(i<0){toast('Add it first');return}S.cur=i;setTab('play')});
 }
 
@@ -332,17 +414,17 @@ function rules(){
    <tr><td>Ate something</td><td>+1</td></tr>
    <tr><td>Last one still sipping</td><td>+1</td></tr>
    <tr><td>Style point (group votes: best story, best toast, best move)</td><td>+1</td></tr>
-   <tr><td>⏱️ Group stayed ${S.minStay}+ minutes (everyone)</td><td>+${STAY_BONUS}</td></tr>
+   <tr><td>Group stayed ${S.minStay}+ minutes (everyone)</td><td>+${STAY_BONUS}</td></tr>
    <tr><td>Group left early (everyone)</td><td>${SPEED_PEN}</td></tr>
    <tr><td>Chugged (finished in one go or under 5 min)</td><td>-3</td></tr>
    <tr><td>Spilled a drink</td><td>-1</td></tr>
    <tr><td>Mulligan: skip one drink, keep the 2 points (once per round)</td><td>+2</td></tr></table></div>
   <div class="card rules"><h3>Why it works</h3><p style="margin:0">The challenge is worth more than the drink, and water, food and being the slowest sipper all score. So the smart play is to take your time, eat, hydrate and be fun. A full 18 at ${S.minStay} minutes a stop plus walking is about 7 to 8 hours: start after lunch, finish at the pub.</p></div>
   <div class="card rules"><h3>Look after each other</h3><p style="margin:0">Swap to no-alcohol any time, no shame and no lost points. Take a Mulligan if you need one. Swim-up bars and the pool don't mix with too many drinks: sit out a swim if you're feeling it. Tip the bartenders.</p></div>
-  <div class="card muted">Works offline. Scores save on this phone. To move the game to another phone, use Copy game code on the Board.</div>`;
+  <div class="card muted">Scores show on every phone in the game, live. No signal? Keep tapping: it saves on this phone and catches up when you're back online.</div>`;
 }
 
-render();
+render();syncStart();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
