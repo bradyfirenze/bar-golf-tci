@@ -183,10 +183,12 @@ const STAY_BONUS=1, SPEED_PEN=-2;
 // Shared game lives in Y.L: path -> [value, time, phone]. Newest time wins, so every phone ends up the same.
 const OLD='bargolf-tci-v1',YK='bargolf-tci-sync1',UK='bargolf-tci-ui1';
 const rid=n=>{const a='abcdefghijkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(n));return [...r].map(x=>a[x%a.length]).join('')};
+const GROUP='beachestci';
 let Y=loadY();
+if(!Y.g1){Y={room:GROUP,cid:Y.cid,me:null,L:{},g1:1};localStorage.setItem(YK,JSON.stringify(Y))}
 let S=Object.assign({tab:'play',cur:0},(()=>{try{return JSON.parse(localStorage.getItem(UK))||{}}catch(e){return{}}})());
 function loadY(){try{const y=JSON.parse(localStorage.getItem(YK));if(y&&y.room&&y.L)return y}catch(e){}
-  const y={room:rid(8),cid:rid(10),me:null,L:{}};
+  const y={room:GROUP,cid:rid(10),me:null,L:{},g1:1};
   try{const o=JSON.parse(localStorage.getItem(OLD));if(o&&o.players){const t=Date.now(),put=(k,v)=>y.L[k]=[v,t,y.cid];
     o.players.forEach((p,i)=>put('p/'+p.id,{name:p.name,n:t+i}));
     for(const h in o.scores||{})for(const pid in o.scores[h])for(const k in o.scores[h][pid])if(o.scores[h][pid][k])put(`s/${h}/${pid}/${k}`,true);
@@ -206,7 +208,7 @@ function derive(){const L=Y.L,r=L.reset?L.reset[1]:0,ps=[],sc={},tm={},rv={};
   S.order=(L.order?L.order[0]:COURSE.map(c=>c.id)).slice();
   S.off=(L.off?L.off[0]:COURSE.filter(c=>c.off||c.bonus).map(c=>c.id)).slice();
   COURSE.forEach(c=>{if(!S.order.includes(c.id)){S.order.push(c.id);if(c.off||c.bonus)S.off.push(c.id)}});
-  S.minStay=L.minStay?L.minStay[0]:20}
+  S.minStay=L.minStay?L.minStay[0]:20;S.started=!!(L.started&&L.started[0])}
 function save(){localStorage.setItem(YK,JSON.stringify(Y));localStorage.setItem(UK,JSON.stringify({tab:S.tab,cur:S.cur}))}
 function set(path,v){let t=Date.now();const c=Y.L[path];if(c&&c[1]>=t)t=c[1]+1;Y.L[path]=[v,t,Y.cid];derive();save();pub(path)}
 function merge(path,e){if(!Array.isArray(e)||typeof e[1]!=='number')return false;const c=Y.L[path];
@@ -215,7 +217,7 @@ derive();
 // join a group game from an invite link (?g=code)
 function joinRoom(g,ask){g=String(g||'').toLowerCase().replace(/[^a-z0-9]/g,'');if(!/^[a-z0-9]{4,16}$/.test(g)||g===Y.room)return false;
   if(ask&&S.players.length&&!confirm('Join the group game? This phone\'s own game will be replaced by the group one.'))return false;
-  Y={room:g,cid:Y.cid,me:null,L:{}};S.cur=0;S.tab='play';derive();save();return true}
+  Y={room:g,cid:Y.cid,me:null,L:{},g1:1};S.cur=0;S.tab='play';derive();save();return true}
 joinRoom(new URLSearchParams(location.search).get('g'),true);
 const codeCard=()=>`<div class="card"><div class="lbl">Game code</div><div class="row"><div class="clock sp" style="font-size:30px;letter-spacing:3px">${Y.room.toUpperCase()}</div><button class="btn sm" id="inv">Invite</button></div>
   <div class="muted" style="margin:6px 0 10px">Friends can type this code in their app to join. Everyone in the same game sees the same scores.</div>
@@ -223,7 +225,7 @@ const codeCard=()=>`<div class="card"><div class="lbl">Game code</div><div class
 function wireCode(){$('#inv').onclick=share;const j=()=>{const v=$('#jc').value;if(!v.trim())return;if(joinRoom(v,true)){syncRestart();toast('Joined. Tap your name.');render()}else toast('Check the code')};
   $('#jbtn').onclick=j;$('#jc').onkeydown=e=>{if(e.key==='Enter')j()}}
 const invite=()=>location.origin+location.pathname+'?g='+Y.room;
-async function share(){const u=invite(),text=`Bar Golf at Beaches. Game code ${Y.room.toUpperCase()}. Open the link, or type the code in the app if you added it to your Home Screen:`;
+async function share(){const u=invite(),text='Bar Golf at Beaches. Open this, tap your name and score yourself:';
   try{if(navigator.share){await navigator.share({title:'Bar Golf',text,url:u});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(text+' '+u);toast('Invite link copied. Text it to the group.')}catch(e){prompt('Copy this link and text it to the group:',u)}}
 
@@ -283,26 +285,30 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>setTab(b.datase
 
 function render(soft){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
-  if(!S.players.length&&S.tab==='play'){setup();if(!soft)window.scrollTo(0,0);return}
+  if(S.tab==='play'&&(!S.players.length||!S.started||S.view==='setup')){setup();if(!soft)window.scrollTo(0,0);return}
   ({play,board,course,rules})[S.tab]();
   if(!soft)window.scrollTo(0,0);
 }
 
 function setup(){
-  $('#hdr').textContent='';
-  app.innerHTML=`<div class="card hole-top"><h2>Who's playing?</h2><div class="meta">Add everyone in the group, then send the invite. Each person opens it on their own phone and taps their own score. Every phone shows the same board, live.</div></div>
+  $('#hdr').textContent='';const on=S.started;
+  app.innerHTML=`<div class="card hole-top"><h2>${on?'Players':'Who\'s playing?'}</h2><div class="meta">Everyone who opens this app is in the same game automatically. Add the group here, then each person taps their own name and scores themselves. Every phone shows the same board, live.</div></div>
   <div class="card"><div class="row"><input type="text" id="pn" placeholder="Player name" autocomplete="off"><button class="btn" id="add">Add</button></div>
   <div id="pl" style="margin-top:10px"></div></div>
-  <div class="card"><div class="lbl">How it works in 10 seconds</div>
-  <p style="margin:0">Points, not speed. Do the challenge at each bar, drink water, eat something, and stay at least ${S.minStay} minutes. Leaving early or chugging costs points. Full rules under Rules.</p></div>
-  ${codeCard()}
-  <button class="btn" style="width:100%" id="go" ${S.players.length?'':'disabled'}>Tee off at hole 1</button>`;
-  wireCode();
-  const draw=()=>{$('#pl').innerHTML=S.players.map(p=>`<div class="row" style="padding:6px 0"><span class="sp pname">${esc(p.name)}</span><button class="mini" data-x="${p.id}">✕</button></div>`).join('')||'<div class="muted">No players yet</div>';
-    $('#go').disabled=!S.players.length;document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{set('p/'+b.dataset.x,null);if(Y.me===b.dataset.x){Y.me=null;save()}draw()})};
-  const add=()=>{const v=$('#pn').value.trim();if(!v)return;const id='p'+Date.now().toString(36)+rid(3);set('p/'+id,{name:v,n:Date.now()});if(!Y.me){Y.me=id;save()}$('#pn').value='';draw();$('#pn').focus()};
+  ${on?'':`<div class="card"><div class="lbl">How it works in 10 seconds</div>
+  <p style="margin:0">Points, not speed. Do the challenge at each bar, drink water, eat something, and stay at least ${S.minStay} minutes. Leaving early or chugging costs points. Full rules under Rules.</p></div>`}
+  <button class="btn" style="width:100%" id="go" ${S.players.length?'':'disabled'}>${on?'Back to the game':'Tee off at hole 1'}</button>
+  ${on?'<button class="btn alt" style="width:100%;margin-top:10px" id="stop">End the game (back to this screen for everyone)</button>':''}
+  <button class="btn alt" style="width:100%;margin-top:10px" id="inv">Send the link to the group</button>`;
+  $('#inv').onclick=share;
+  const draw=()=>{$('#pl').innerHTML=S.players.map(p=>`<div class="row" style="padding:6px 0"><span class="sp pname">${esc(p.name)}${p.id===Y.me?'<span class="you">you</span>':''}</span>${p.id===Y.me?'':`<button class="mini" data-me="${p.id}">This is me</button>`}<button class="mini" data-x="${p.id}">Remove</button></div>`).join('')||'<div class="muted">No players yet</div>';
+    $('#go').disabled=!S.players.length;
+    document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{if(!confirm('Remove this player from the game on every phone?'))return;set('p/'+b.dataset.x,null);if(Y.me===b.dataset.x){Y.me=null;save()}draw()});
+    document.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>{Y.me=b.dataset.me;save();draw()})};
+  const add=()=>{const v=$('#pn').value.trim();if(!v)return;const id='p'+Date.now().toString(36)+rid(3);set('p/'+id,{name:v,n:Date.now()});$('#pn').value='';draw();$('#pn').focus()};
   $('#add').onclick=add;$('#pn').onkeydown=e=>{if(e.key==='Enter')add()};
-  $('#go').onclick=()=>{S.tab='play';save();play()};
+  $('#go').onclick=()=>{if(!S.started)set('started',true);S.view=null;S.tab='play';save();play();window.scrollTo(0,0)};
+  if($('#stop'))$('#stop').onclick=()=>{if(!confirm('End the game for everyone? Scores stay until someone starts a new round.'))return;set('started',false);S.view=null;render()};
   draw();
 }
 
@@ -319,7 +325,7 @@ function play(){
   ${gi>=0&&gi!==S.cur&&Date.now()-gt<4*3600000?`<div class="card banner"><span class="sp">The group is at <strong>${esc(H[gi].name)}</strong> (hole ${gi+1})</span><button class="btn sm" id="gogrp">Go there</button></div>`:''}
   ${me?'':`<div class="card"><div class="lbl">Which one is you?</div><div class="chips">${S.players.map(p=>`<button class="chip" data-me="${p.id}">${esc(p.name)}</button>`).join('')}</div>
    <div class="row" style="margin-top:10px"><input type="text" id="pnme" placeholder="Not listed? Add your name" autocomplete="off"><button class="btn sm" id="addme">Add</button></div></div>`}
-  <div class="card hole-top"><div class="n">Hole ${S.cur+1} of ${H.length}${h.bonus?' · bonus':''}</div><h2>${esc(h.name)}</h2>
+  <div class="card hole-top"><div class="row"><div class="n sp">Hole ${S.cur+1} of ${H.length}${h.bonus?' · bonus':''}</div><button class="mini" id="toset" style="background:rgb(255 255 255/.2);color:#fff;border-color:rgb(255 255 255/.4)">Players</button></div><h2>${esc(h.name)}</h2>
    <div class="meta">${esc(h.kind)} · ${esc(h.village)}<br>${esc(h.hours)}</div></div>
   <div class="card"><div class="lbl">The drink</div><div class="drink">${esc(h.drink)}</div><div class="swap">No-alcohol swap (same points): ${esc(h.swap)}</div>
    <div class="muted" style="margin-top:6px">Bar doesn't have it? Bartender's pick counts.</div></div>
@@ -330,6 +336,7 @@ function play(){
   <div class="card"><div class="lbl">Scorecard · tap what each player did</div>${order.map(p=>playerRow(h,p)).join('')}</div>
   <div class="row"><button class="btn alt" id="prev" ${S.cur?'':'disabled'}>← Prev</button><span class="sp"></span><button class="btn" id="next">${S.cur<H.length-1?'Next hole →':'See the board'}</button></div>`;
   if($('#rev'))$('#rev').onclick=()=>{set('rv/'+h.id,1);play()};
+  $('#toset').onclick=()=>{S.view='setup';render()};
   if($('#gogrp'))$('#gogrp').onclick=()=>{S.cur=gi;save();play();window.scrollTo(0,0)};
   document.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>{Y.me=b.dataset.me;save();play()});
   if($('#addme')){const am=()=>{const v=$('#pnme').value.trim();if(!v)return;const id='p'+Date.now().toString(36)+rid(3);set('p/'+id,{name:v,n:Date.now()});Y.me=id;save();play()};$('#addme').onclick=am;$('#pnme').onkeydown=e=>{if(e.key==='Enter')am()}}
@@ -376,13 +383,11 @@ function board(){
    <div class="award"><i style="background:#e0524a"></i><span>Chug shame: <strong>${best('ch')}</strong></span></div></div>
   <div class="card"><h3>By hole</h3><div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13px;white-space:nowrap"><tr><td></td>${H.map((h,i)=>`<td style="padding:4px 6px;color:var(--mute)">${i+1}</td>`).join('')}</tr>
    ${S.players.map(p=>`<tr><td style="padding:4px 6px;font-weight:700">${esc(p.name)}</td>${H.map(h=>{const v=holePts(h.id,p.id);return `<td style="padding:4px 6px;text-align:center;color:${v<0?'var(--bad)':'inherit'}">${(S.scores[h.id]||{})[p.id]?v:'·'}</td>`}).join('')}</tr>`).join('')}</table></div></div>
-  ${codeCard()}
   <div class="card"><button class="btn alt" style="width:100%" id="share">Share standings (text)</button></div>
   <div class="card"><h3>Players</h3><div class="row"><input type="text" id="pn2" placeholder="Add a late arrival"><button class="btn" id="add2">Add</button></div>
    <button class="btn alt" style="width:100%;margin-top:10px" id="reset">New round (clears scores)</button></div>`;
   const txt=()=>'Bar Golf, Beaches TCI\n'+rows.map((r,i)=>`${i+1}. ${r.p.name}: ${r.t}`).join('\n')+`\n${played}/${H.length} holes`;
   $('#share').onclick=async()=>{try{if(navigator.share)await navigator.share({text:txt()});else{await navigator.clipboard.writeText(txt());toast('Copied')}}catch(e){}};
-  wireCode();
     $('#add2').onclick=()=>{const v=$('#pn2').value.trim();if(!v)return;set('p/p'+Date.now().toString(36)+rid(3),{name:v,n:Date.now()});board()};
   $('#reset').onclick=()=>{if(!confirm('Start a new round? Scores and clocks clear on every phone, players stay.'))return;set('reset',1);S.cur=0;save();setTab('play')};
 }
