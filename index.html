@@ -103,6 +103,13 @@ h3{margin:0 0 8px;font:800 17px var(--rf)}
 .inst .gl{display:inline-block;vertical-align:-4px;width:20px;height:20px;padding:1px;border-radius:6px;background:rgb(255 255 255/.7);border:1px solid var(--gb)}
 .inst .gl svg{width:100%;height:100%;fill:none;stroke:#0a7aff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .inst .ico{width:44px;height:44px;border-radius:11px;flex:none;box-shadow:0 2px 8px rgb(0 0 0/.15)}
+#sheet{display:none;position:fixed;inset:0;z-index:8;background:rgb(6 60 70/.45);overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 16px) 12px calc(env(safe-area-inset-bottom) + 24px)}
+#sheet.show{display:block}
+.sh{max-width:560px;margin:0 auto;background:rgb(240 251 252/.94)}
+.fl{display:block;margin-top:10px}
+.sh textarea{font:16px/1.4 -apple-system,system-ui,sans-serif;min-height:130px}
+input[type=password]{width:100%;font-size:16px;padding:12px 16px;border:1px solid var(--gb);border-radius:16px;background:rgb(255 255 255/.65);color:var(--ink)}
+.pt{padding:5px 0;font-size:15px}.pt input{width:72px;flex:none;text-align:center;padding:8px}
 </style>
 </head>
 <body>
@@ -114,6 +121,7 @@ h3{margin:0 0 8px;font:800 17px var(--rf)}
   <button data-t="course"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>Course</button>
   <button data-t="rules"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M9 11h6M9 15h6"/></svg>Rules</button>
 </nav>
+<div id="sheet"></div>
 <div class="toast" id="toast"></div>
 <script>
 // ---------- COURSE DATA ----------
@@ -123,7 +131,7 @@ const COURSE = [
   ch:{type:'Game',text:'Napkin-ball toss: everyone gets one shot at landing a balled-up napkin in an empty cup from 6 feet, sitting or standing. Make it, score. Clean up after.'}},
  {id:'barefoot',name:'Barefoot by the Sea',village:'Italian Village (beachfront)',kind:'Beach restaurant',hours:'Lunch 12:30 to 2:30pm',drink:'Bahama Mama',swap:'Virgin Bahama Mama',src:'R',
   ch:{type:'Game',text:'Coin slide: slide a coin or bottle cap across the table. Stop it hanging over the edge without falling off, score. Two tries each.'}},
- {id:'itswim',name:'Italian Village swim-up bar',village:'Italian Village main pool',kind:'Swim-up bar',hours:'Pool hours',drink:'Mango or passionfruit mojito',swap:'Virgin mojito',src:'G',
+ {id:'itswim',name:'Italian Village swim-up bar',village:'Italian Village main pool',kind:'Swim-up bar',hours:'Pool hours. Bar closed? Get drinks at Circle Bar and play it by the pool',drink:'Mango or passionfruit mojito',swap:'Virgin mojito',src:'G',
   ch:{type:'Game',text:'Cup tower, teams of two: build the tallest tower you can from empty cups, straws and coasters in 60 seconds. Tallest tower, both partners score.'}},
  {id:'kellys',name:"Kelly's Bar",village:'Italian Village',kind:'Bar',hours:'Ask staff',drink:'Irish mule (Irish whiskey, ginger beer, lime)',swap:'Ginger ale and lime',src:'G',
   ch:{type:'Game',text:'Coaster flip: set a coaster half over the table edge, flick it up with the back of your hand and catch it. Catch it, score. Two tries.'}},
@@ -154,14 +162,16 @@ const COURSE = [
  {id:'chateau',name:'Le Petit Chateau',village:'French Village (12+, evening attire)',kind:'French restaurant',hours:'Dinner 5:30 to 9:30pm',drink:'A glass of Robert Mondavi red or white',swap:'Sparkling water with lime',src:'R',
   ch:{type:'Game',text:'Napkin art: fold your napkin into a swan, a hat or a boat in 60 seconds. Group can tell what it is, score.'}},
  {id:'cricketers',name:"Cricketer's Pub",village:'Italian Village',kind:'British pub, open to 2am',hours:'Noon to 2am',drink:'A proper pint of Guinness',swap:'Ginger beer or root beer float',src:'R',
-  ch:{type:'Finale',text:'Split the G: take one sip of your Guinness and stop with the line of the head right through the middle of the G on the glass. Group judges. Split it, score. One sip only, no chugging. On the swap? Sip your glass down to exactly half.'}},
+  ch:{type:'Skill',text:'Split the G: take one sip of your Guinness and stop with the line of the head right through the middle of the G on the glass. Group judges. Split it, score. One sip only, no chugging. On the swap? Sip your glass down to exactly half.'}},
  {id:'liquid',name:'Club Liquid (19th hole)',village:'Ask staff',kind:'Nightclub, later is 21+',hours:'Late night',drink:'Bartender\'s choice',swap:'Bartender\'s choice mocktail',src:'O',bonus:true,
   ch:{type:'Bonus',text:'Seat dance-off: everyone dances from their chair for one song. Everyone who dances scores, group picks the best for a Style point.'}},
  // the group's own picks (used in the Best 9 course)
  {id:'azpool',name:"Arizona pool bar",village:"Arizona's pool (swim up)",kind:'Pool bar',hours:'Pool hours',drink:'Bartender\'s pick',swap:'Bartender\'s pick mocktail',src:'B',off:true,
   ch:{type:'Game',text:'Cup flip, teams of two: set an empty plastic cup on the bar edge and flip it to land upright. Three tries each, from the water or the deck. Land one, both partners score.'}},
- {id:'iguanas',name:'Iguanas',village:"At Arizona's pool",kind:'Bar',hours:'Ask staff',drink:'Bartender\'s pick',swap:'Bartender\'s pick mocktail',src:'B',off:true,
+ {id:'iguanas',name:'Iguanas',village:"At Arizona's pool, dry side",kind:'Bar, no swimming',hours:'Ask staff',drink:'Bartender\'s pick',swap:'Bartender\'s pick mocktail',src:'B',off:true,
   ch:{type:'Game',text:'Iguana stare-down: pair up and stare, still as an iguana. First to blink, laugh or look away loses. Win your stare-down, score.'}},
+ {id:'circle',name:'Circle Bar',village:"Italian Village, just outside Mario's",kind:'Stand-up bar',hours:'Ask staff',drink:'Bartender\'s pick',swap:'Bartender\'s pick mocktail',src:'B',off:true,
+  ch:{type:'Game',text:'Full circle: pass a coaster all the way around the group using only the backs of your hands. No drops and everyone scores. Three tries.'}},
  // extra stops, off by default: turn on in Course
  {id:'bayside',name:'Bayside',village:'Ask staff',kind:'Open-air restaurant',hours:'Lunch 12 to 3pm, dinner 5:30 to 9:30pm',drink:'Appleton rum and Coke',swap:'Coke with lime',src:'R',off:true,
   ch:{type:'Game',text:'Coin bounce: bounce a coin off the table into an empty glass. Three tries. Sink it, score.'}},
@@ -190,7 +200,7 @@ const ITEMS = [
  {k:'spill',lbl:'Spill',pts:-1,neg:true},
  {k:'mull',lbl:'Mulligan',pts:2,mull:true,hint:'Skip the drink, keep the 2 points. Once per round.'},
 ];
-const STAY_BONUS=1, SPEED_PEN=-2;
+const STAY0=1,SPEED0=-2,EF=['name','village','hours','drink','swap','text','type'];let STAY_BONUS=STAY0,SPEED_PEN=SPEED0;
 
 // ---------- STATE ----------
 // Shared game lives in Y.L: path -> [value, time, phone]. Newest time wins, so every phone ends up the same.
@@ -221,6 +231,17 @@ function derive(){const L=Y.L,r=L.reset?L.reset[1]:0,ps=[],sc={},tm={},rv={};
   S.order=(L.order?L.order[0]:COURSE.map(c=>c.id)).slice();
   S.off=(L.off?L.off[0]:COURSE.filter(c=>c.off||c.bonus).map(c=>c.id)).slice();
   COURSE.forEach(c=>{if(!S.order.includes(c.id)){S.order.push(c.id);if(c.off||c.bonus)S.off.push(c.id)}});
+  // games saved on the first Best 9 (Kelly's in, Italian pool first) move to the new one, keeping any stop already played where it was
+  if(S.order.filter(x=>!S.off.includes(x)).join()==='itswim,jerk,azpool,iguanas,tbswim,bru,sky,kellys,cricketers'){
+    if(!sc.kellys&&!tm.kellys){S.order=S.order.map(x=>x==='kellys'?'circle':x==='circle'?'kellys':x);S.off=S.off.map(x=>x==='circle'?'kellys':x)}
+    if(!sc.itswim&&!tm.itswim){S.order=S.order.filter(x=>x!=='itswim');S.order.splice(S.order.indexOf('cricketers')+1,0,'itswim')}}
+  // the host's live edits
+  const str=(v,n)=>String(v==null?'':v).slice(0,n);S.ed={};S.er={};
+  for(const k in L){const v=L[k][0],a=k.split('/');if(!v||a.length!==2)continue;
+    if(a[0]==='e'&&typeof v==='object'){const o={};EF.forEach(f=>{if(typeof v[f]==='string'&&v[f])o[f]=str(v[f],600)});if(Object.keys(o).length)S.ed[a[1]]=o}
+    if(a[0]==='er'&&typeof v==='string')S.er[a[1]]=str(v,3000)}
+  const ep=(L.ep&&L.ep[0])||{},pv=(k,d)=>typeof ep[k]==='number'&&isFinite(ep[k])?Math.max(-20,Math.min(20,Math.round(ep[k]))):d;
+  ITEMS.forEach(i=>{if(i.base===undefined)i.base=i.pts;i.pts=pv(i.k,i.base)});STAY_BONUS=pv('stay',STAY0);SPEED_PEN=pv('early',SPEED0);
   S.minStay=L.minStay?L.minStay[0]:20;S.started=!!(L.started&&L.started[0])}
 function save(){localStorage.setItem(YK,JSON.stringify(Y));localStorage.setItem(UK,JSON.stringify({tab:S.tab,cur:S.cur}))}
 function set(path,v){let t=Date.now();const c=Y.L[path];if(c&&c[1]>=t)t=c[1]+1;Y.L[path]=[v,t,Y.cid];derive();save();pub(path)}
@@ -270,7 +291,7 @@ function mqPkt(c,ws,h,p){const t=h>>4;
     Object.keys(Y.L).forEach(k=>pubOn(c,k));syncBadge()}
   else if(t===3){const tl=(p[0]<<8)|p[1],tp=td.decode(p.subarray(2,2+tl)),q=(h>>1)&3,body=td.decode(p.subarray(2+tl+(q?2:0)));
     if(!body||!tp.startsWith(base()))return;let e;try{e=JSON.parse(body)}catch(x){return}
-    if(merge(tp.slice(base().length),e))remoteChanged()}}
+    const pth=tp.slice(base().length);if(merge(pth,e)){remoteChanged();hostNews(pth,e)}}}
 let rcT=null;
 function remoteChanged(){clearTimeout(rcT);rcT=setTimeout(()=>{derive();save();
   const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))return;const y=window.scrollY;render(true);window.scrollTo(0,y)},150)}
@@ -278,17 +299,18 @@ function syncStart(){conns.forEach(c=>{c.retry=0;mqOpen(c)});syncBadge()}
 function syncRestart(){conns.forEach(mqClose);syncStart()}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')conns.forEach(c=>{if(!c.ws){c.retry=0;mqOpen(c)}})});
 addEventListener('online',()=>conns.forEach(c=>{if(!c.ws){c.retry=0;mqOpen(c)}}));addEventListener('offline',syncBadge);
-const byId=id=>COURSE.find(c=>c.id===id);
+const byId=id=>{const c=COURSE.find(c=>c.id===id),e=S.ed&&S.ed[id];if(!c||!e)return c;
+  const o={...c,...e,ch:{...c.ch}};delete o.text;delete o.type;if(e.text){o.ch.text=e.text;delete o.ch.answer}if(e.type)o.ch.type=e.type;return o};
 const holes=()=>S.order.filter(id=>!S.off.includes(id)).map(byId).filter(Boolean);
 // two ready-made courses: the full 18, or the group's Best 9
-const BEST9=['itswim','jerk','azpool','iguanas','tbswim','bru','sky','kellys','cricketers'];
-const is9=()=>{const h=holes().map(c=>c.id);return h.length===BEST9.length&&h.every((x,i)=>x===BEST9[i])};
+const BEST9=['jerk','azpool','iguanas','tbswim','bru','sky','circle','cricketers','itswim'];
+const is9=()=>{const h=holes().map(c=>c.id);return h.length===BEST9.length&&h.every(x=>BEST9.includes(x))};
 function setCourse(nine){const all=COURSE.map(c=>c.id);
   if(nine){set('order',[...BEST9,...all.filter(x=>!BEST9.includes(x))]);set('off',all.filter(x=>!BEST9.includes(x)))}
   else{set('order',all);set('off',COURSE.filter(c=>c.off||c.bonus).map(c=>c.id))}}
 const pickCard=()=>`<div class="card"><div class="lbl">Which course?</div><div class="row">
   <button class="chip ${is9()?'':'on'}" data-crs="18">All 18 holes</button><button class="chip ${is9()?'on':''}" data-crs="9">Best 9</button></div>
-  <div class="muted" style="margin-top:6px">Best 9: the pool bars, Jerk Truck, Iguanas, Sky at sunset, and the Guinness at Cricketer's last.</div></div>`;
+  <div class="muted" style="margin-top:6px">Best 9: Jerk Truck, the pool bars, Iguanas, Sky, Circle Bar, the Guinness at Cricketer's, then the Italian swim-up bar last.</div></div>`;
 function wirePick(after){document.querySelectorAll('[data-crs]').forEach(b=>b.onclick=()=>{const nine=b.dataset.crs==='9';if(nine===is9())return;
   if(S.started&&!confirm(nine?'Switch everyone to the Best 9 course?':'Switch everyone to all 18 holes?'))return;setCourse(nine);S.cur=0;save();toast(nine?'Best 9 course on':'All 18 holes on');after()})}
 
@@ -403,13 +425,14 @@ function play(){
    <div class="meta">${esc(h.kind)} · ${esc(h.village)}<br>${esc(h.hours)}</div></div>
   <div class="card"><div class="lbl">The drink</div><div class="drink">${esc(h.drink)}</div><div class="swap">No-alcohol swap (same points): ${esc(h.swap)}</div>
    <div class="muted" style="margin-top:6px">Bar doesn't have it? Bartender's pick counts.</div></div>
-  <div class="card"><div class="row"><div class="lbl sp">Challenge · 3 pts</div><span class="tag">${esc(h.ch.type)}</span></div>
+  <div class="card"><div class="row"><div class="lbl sp">Challenge · ${ptOf('chal')} pts</div>${S.ed[h.id]?'<span class="muted">Host update</span>':''}<span class="tag">${esc(h.ch.type)}</span>${isHost()?'<button class="mini" id="edh">Edit</button>':''}</div>
    <div style="font-size:16px">${esc(h.ch.text)}</div>
    ${h.ch.answer?(S.reveal[h.id]?`<div class="answer">${esc(h.ch.answer)}</div>`:`<button class="btn alt sm" style="margin-top:8px" id="rev">Show answer</button>`):''}</div>
   <div class="card" id="clockc"></div>
   <div class="card"><div class="lbl">Scorecard · tap what each player did</div>${order.map(p=>playerRow(h,p)).join('')}</div>
   <div class="row"><button class="btn alt" id="prev" ${S.cur?'':'disabled'}>← Prev</button><span class="sp"></span><button class="btn" id="next">${S.cur<H.length-1?'Next hole →':'See the board'}</button></div>`;
   if($('#rev'))$('#rev').onclick=()=>{set('rv/'+h.id,1);play()};
+  if($('#edh'))$('#edh').onclick=()=>editHole(h.id);
   $('#toset').onclick=()=>{S.view='setup';render()};wireWho();
   if($('#gogrp'))$('#gogrp').onclick=()=>{S.cur=gi;save();play();window.scrollTo(0,0)};
   document.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>{Y.me=b.dataset.me;save();play()});
@@ -420,7 +443,7 @@ function play(){
     const pid=c.dataset.p,k=c.dataset.k,was=!!((S.scores[h.id]||{})[pid]||{})[k];
     if(k==='mull'&&!was&&mullUsed(pid,h.id)){toast('Mulligan already used this round');return}
     set(`s/${h.id}/${pid}/${k}`,!was);const r=(S.scores[h.id]||{})[pid]||{};
-    const it=ITEMS.find(i=>i.k===k);if(r[k]&&k==='chug')toast('Sip, don\'t chug! -3');
+    const it=ITEMS.find(i=>i.k===k);if(r[k]&&k==='chug')toast('Sip, don\'t chug! '+it.pts);
     c.classList.toggle('on',!!r[k]);
     document.querySelector(`[data-pt="${pid}"]`).textContent=`${holePts(h.id,pid)} this hole · ${total(pid)} total`;
   });
@@ -469,13 +492,13 @@ function board(){
 
 function course(){
   clearInterval(tick);$('#hdr').textContent='Course';
-  app.innerHTML=`<div class="card hole-top"><h2>The course</h2><div class="meta">Tap a stop to jump there. Switch stops on or off and move them to fit your day. Dinner spots near the end, the pub last.</div></div>
+  app.innerHTML=`<div class="card hole-top"><h2>The course</h2><div class="meta">Tap a stop to jump there. Switch stops on or off and move them to fit your day. </div></div>
   ${pickCard()}
   <div class="card"><div class="lbl">Minimum stay per hole</div><div class="row">${[10,15,20,25,30].map(m=>`<button class="chip ${S.minStay===m?'on':''}" data-m="${m}">${m} min</button>`).join('')}</div></div>
   <div class="card">${S.order.map((id,i)=>{const c=byId(id);if(!c)return'';const off=S.off.includes(id);const n=off?'':holes().indexOf(c)+1;
     return `<div class="course-item ${off?'off':''}"><span class="num">${n||'·'}</span><span class="sp" data-j="${id}"><strong>${esc(c.name)}</strong><br><span class="muted">${esc(c.drink)} · ${esc(c.village)}${c.src==='O'?' · not confirmed this year':''}</span></span>
     <button class="mini" data-u="${i}">↑</button><button class="mini" data-d="${i}">↓</button><button class="mini" data-o="${id}">${off?'Add':'Skip'}</button></div>`}).join('')}</div>
-  <div class="card muted"><strong>Where this list comes from.</strong> Restaurants, hours, Cricketer's Pub, The Dive, Brü, Butch's mini martinis, Soy's sake and the Jerk Truck's Red Stripe are from the resort's own dining page. The swim-up bars, Kelly's and Turtles come from a 2026 guest guide. The Dirty Monkey and Club Liquid come from a 2023 guide, so check they're still there. The resort says it has 14 bars but doesn't name them all online; we couldn't confirm a piano bar or the Key West Village bar names. Iguanas and the Arizona pool bar are the group's own picks. Found a bar we missed? Use it in place of any stop.</div>`;
+  <div class="card muted"><strong>Where this list comes from.</strong> Restaurants, hours, Cricketer's Pub, The Dive, Brü, Butch's mini martinis, Soy's sake and the Jerk Truck's Red Stripe are from the resort's own dining page. The swim-up bars, Kelly's and Turtles come from a 2026 guest guide. The Dirty Monkey and Club Liquid come from a 2023 guide, so check they're still there. The resort says it has 14 bars but doesn't name them all online; we couldn't confirm a piano bar or the Key West Village bar names. Iguanas, the Arizona pool bar and Circle Bar are the group's own picks; guest reviews put Circle Bar just outside Mario's. Found a bar we missed? Use it in place of any stop.</div>`;
   document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{set('minStay',+b.dataset.m);course()});wirePick(course);
   const mv=(i,d)=>{const j=i+d;if(j<0||j>=S.order.length)return;const o=S.order.slice();[o[i],o[j]]=[o[j],o[i]];set('order',o);course()};
   document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>mv(+b.dataset.u,-1));
@@ -484,35 +507,69 @@ function course(){
   document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const i=holes().findIndex(h=>h.id===b.dataset.j);if(i<0){toast('Add it first');return}S.cur=i;setTab('play')});
 }
 
+// ---------- HOST (admin) ----------
+// The host sets a code once from the private ?host=1 link, then logs in with it on any phone. Edits sync like scores do.
+const hostRec=()=>{const a=Y.L.adm;return a&&a[0]&&a[0].h&&a[0].s?a[0]:null};
+const isHost=()=>{const a=hostRec();return !!a&&Y.ak===a.h};
+const sg=n=>(n>0?'+':'')+n;
+const PTS=[['drink','Had the hole drink or the swap'],['chal','Did the challenge'],['water','Drank a water'],['snack','Ate something'],['sipper','Last one still sipping'],['style','Style point (group votes: best story, best toast, best move)'],['stay','Group stayed the full time (everyone)'],['early','Group left early (everyone)'],['chug','Chugged (finished in one go or under 5 min)'],['spill','Spilled a drink'],['mull','Mulligan: skip one drink, keep the points (once per round)']];
+const ptOf=k=>k==='stay'?STAY_BONUS:k==='early'?SPEED_PEN:(ITEMS.find(i=>i.k===k)||{}).pts;
+const RT={house:'',steps:`Order the hole drink (or the no-alcohol swap, same points). You don't have to finish it.
+Start the hole clock. Stay at least {stay} minutes.
+Do the challenge on the screen.
+Drink a water and grab a bite when you can.
+When the clock's green, putt out and head to the next stop.`,
+ why:"The challenge is worth more than the drink, and water, food and being the slowest sipper all score. So the smart play is to take your time, eat, hydrate and be fun. A full 18 at {stay} minutes a stop plus getting around is about 7 to 8 hours: start after lunch.",
+ care:"Swap to no-alcohol any time, no shame and no lost points. Take a Mulligan if you need one. Swim-up bars and the pool don't mix with too many drinks: sit out a swim if you're feeling it. Tip the bartenders."};
+const RN={house:'House rules',steps:'At every stop',why:'Why it works',care:'Look after each other'};
+const ruleText=k=>(S.er[k]||RT[k]).replaceAll('{stay}',S.minStay);
+const edBtn=k=>isHost()?`<button class="mini" data-er="${k}">Edit</button>`:'';
+const hostBar=()=>isHost()?`<div class="card"><div class="row"><strong class="sp">You're the host</strong><button class="mini" id="hout">Log out</button></div><div class="muted" style="margin:4px 0 10px">Tap Edit on any rule here, or on the challenge in Play. Every phone updates right away.</div>${S.er.house?'':'<button class="btn sm" data-er="house">Add a house rule</button>'}</div>`:'';
+async function hashCode(code,salt){const k=await crypto.subtle.importKey('raw',te.encode(code),'PBKDF2',false,['deriveBits']);
+  const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:te.encode(salt+Y.room),iterations:200000},k,256);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function sheet(title,body,onSave,saveLbl){const el=$('#sheet');el.innerHTML=`<div class="card sh" role="dialog" aria-label="${esc(title)}"><h3>${esc(title)}</h3>${body}<div class="row" style="margin-top:14px"><button class="btn alt sp" id="shx">Cancel</button><button class="btn sp" id="shs">${saveLbl||'Save for everyone'}</button></div></div>`;
+  el.classList.add('show');$('#shx').onclick=closeSheet;$('#shs').onclick=async()=>{const b=$('#shs');b.disabled=true;try{if(await onSave()!==false){closeSheet();render(true)}}finally{b.disabled=false}}}
+function closeSheet(){const el=$('#sheet');el.classList.remove('show');el.innerHTML=''}
+const fld=(id,l,v,big)=>`<label class="fl"><span class="lbl">${l}</span>${big?`<textarea id="${id}" maxlength="${big}">${esc(v)}</textarea>`:`<input type="text" id="${id}" maxlength="120" value="${esc(v)}" autocomplete="off">`}</label>`;
+const saved=()=>toast(conns.some(c=>c.ok)?'Saved. Every phone has it.':'Saved here. Goes out when you\'re back online.');
+function editHole(id){const h=byId(id),b=COURSE.find(c=>c.id===id),cur=f=>f==='text'||f==='type'?h.ch[f]:h[f],org=f=>f==='text'||f==='type'?b.ch[f]:b[f];
+  sheet('Edit this stop',fld('ef-text','Challenge',cur('text'),600)+fld('ef-name','Bar name',cur('name'))+fld('ef-village','Where it is',cur('village'))+fld('ef-hours','Hours or note',cur('hours'))+fld('ef-drink','The drink',cur('drink'))+fld('ef-swap','No-alcohol swap',cur('swap'))+(S.ed[id]?'<button class="mini" id="shr">Put the original back</button>':''),
+   ()=>{const o={...(S.ed[id]||{})};['text','name','village','hours','drink','swap'].forEach(f=>{const v=$('#ef-'+f).value.trim();if(!v||v===org(f))delete o[f];else o[f]=v});set('e/'+id,Object.keys(o).length?o:null);saved()});
+  if($('#shr'))$('#shr').onclick=()=>{set('e/'+id,null);closeSheet();render(true);saved()}}
+function editRule(k){sheet(k==='house'?'House rules':'Edit: '+RN[k],fld('er-t',k==='steps'?'One step per line':'Text',ruleText(k),3000)+(S.er[k]?`<button class="mini" id="shr">${k==='house'?'Remove house rules':'Put the original back'}</button>`:''),
+   ()=>{let v=$('#er-t').value.trim().replaceAll(S.minStay+' minutes','{stay} minutes');set('er/'+k,!v||v===RT[k]?null:v);saved()});
+  if($('#shr'))$('#shr').onclick=()=>{set('er/'+k,null);closeSheet();render(true);saved()}}
+function editPts(){sheet('Edit points',`<div class="muted" style="margin-bottom:6px">Changes every score already on the board too.</div>`+PTS.map(([k,l])=>`<label class="row pt"><span class="sp">${l}</span><input type="text" inputmode="text" id="ep-${k}" value="${ptOf(k)}" autocomplete="off"></label>`).join(''),
+   ()=>{const o={};for(const [k] of PTS){const n=Number($('#ep-'+k).value.trim());if(!$('#ep-'+k).value.trim()||!Number.isInteger(n)||Math.abs(n)>20){toast('Use whole numbers from -20 to 20');return false}
+     if(n!==(k==='stay'?STAY0:k==='early'?SPEED0:ITEMS.find(i=>i.k===k).base))o[k]=n}set('ep',Object.keys(o).length?o:null);saved()})}
+const codeFld=l=>`<label class="fl"><span class="lbl">${l}</span><input type="password" id="hc" autocomplete="off" autocapitalize="off"></label>`;
+function hostLogin(){sheet('Host login',codeFld('Host code'),async()=>{const a=hostRec();if(!a)return;const h=await hashCode($('#hc').value.trim(),a.s);if(h!==a.h){toast('That code isn\'t right');return false}Y.ak=h;save();toast('You\'re the host')},'Log in')}
+function hostSetup(){sheet('Set your host code','<p style="margin:0 0 8px">Pick a code only you know. You type it once on each phone you want to edit from. Use a new code, not a password you use anywhere else.</p>'+codeFld('New code, 6 characters or more'),async()=>{const c=$('#hc').value.trim();if(c.length<6){toast('Make it 6 characters or more');return false}
+  if(!conns.some(x=>x.ok)){toast('Still connecting. Try again in a second.');return false}await new Promise(r=>setTimeout(r,1500));
+  if(hostRec()){toast('This game already has a host. Log in instead.');hostLogin();return false}
+  const s=rid(16),h=await hashCode(c,s);Y.ak=h;set('adm',{s,h});S.tab='rules';toast('You\'re the host')},'Set code')}
+function wireHost(){document.querySelectorAll('[data-er]').forEach(b=>b.onclick=()=>editRule(b.dataset.er));if($('#edpts'))$('#edpts').onclick=editPts;
+  if($('#hlogin'))$('#hlogin').onclick=hostLogin;if($('#hout'))$('#hout').onclick=()=>{Y.ak=null;save();render(true)}}
+function hostNews(path,e){if(e[2]===Y.cid||Date.now()-e[1]>120000)return;const a=path.split('/');
+  setTimeout(()=>{if(a[0]==='e'){const c=byId(a[1]);if(c)toast('Host changed '+c.name)}else if(a[0]==='er'&&RN[a[1]])toast('Host changed the rules: '+RN[a[1]]);else if(path==='ep')toast('Host changed the points')},200)}
+
 function rules(){
   clearInterval(tick);$('#hdr').textContent='Rules';
   app.innerHTML=`<div class="card hole-top"><h2>How we play</h2><div class="meta">Points, not speed. Most points wins. Nobody wins by drinking fastest.</div></div>
+  ${hostBar()}
+  ${S.er.house?`<div class="card rules"><div class="row"><h3 class="sp">House rules</h3>${edBtn('house')}</div><p style="margin:0;white-space:pre-line">${esc(S.er.house)}</p></div>`:''}
   ${installCard('rules')}
-  <div class="card rules"><h3>At every stop</h3><ol style="padding-left:20px;margin:0">
-   <li>Order the hole drink (or the no-alcohol swap, same points). You don't have to finish it.</li>
-   <li>Start the hole clock. Stay at least ${S.minStay} minutes.</li>
-   <li>Do the challenge on the screen.</li>
-   <li>Drink a water and grab a bite when you can.</li>
-   <li>When the clock's green, putt out and walk to the next stop.</li></ol></div>
-  <div class="card rules"><h3>Points</h3><table>
-   <tr><td>Had the hole drink or the swap</td><td>+2</td></tr>
-   <tr><td>Did the challenge</td><td>+3</td></tr>
-   <tr><td>Drank a water</td><td>+1</td></tr>
-   <tr><td>Ate something</td><td>+1</td></tr>
-   <tr><td>Last one still sipping</td><td>+1</td></tr>
-   <tr><td>Style point (group votes: best story, best toast, best move)</td><td>+1</td></tr>
-   <tr><td>Group stayed ${S.minStay}+ minutes (everyone)</td><td>+${STAY_BONUS}</td></tr>
-   <tr><td>Group left early (everyone)</td><td>${SPEED_PEN}</td></tr>
-   <tr><td>Chugged (finished in one go or under 5 min)</td><td>-3</td></tr>
-   <tr><td>Spilled a drink</td><td>-1</td></tr>
-   <tr><td>Mulligan: skip one drink, keep the 2 points (once per round)</td><td>+2</td></tr></table></div>
-  <div class="card rules"><h3>Why it works</h3><p style="margin:0">The challenge is worth more than the drink, and water, food and being the slowest sipper all score. So the smart play is to take your time, eat, hydrate and be fun. A full 18 at ${S.minStay} minutes a stop plus walking is about 7 to 8 hours: start after lunch, finish at the pub.</p></div>
-  <div class="card rules"><h3>Look after each other</h3><p style="margin:0">Swap to no-alcohol any time, no shame and no lost points. Take a Mulligan if you need one. Swim-up bars and the pool don't mix with too many drinks: sit out a swim if you're feeling it. Tip the bartenders.</p></div>
-  <div class="card muted">Scores show on every phone in the game, live. No signal? Keep tapping: it saves on this phone and catches up when you're back online.</div>`;
-  wireInstall();
+  <div class="card rules"><div class="row"><h3 class="sp">At every stop</h3>${edBtn('steps')}</div><ol style="padding-left:20px;margin:0">${ruleText('steps').split('\n').filter(x=>x.trim()).map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>
+  <div class="card rules"><div class="row"><h3 class="sp">Points</h3>${isHost()?'<button class="mini" id="edpts">Edit</button>':''}</div><table>${PTS.map(([k,l])=>`<tr><td>${l}</td><td>${sg(ptOf(k))}</td></tr>`).join('')}</table></div>
+  <div class="card rules"><div class="row"><h3 class="sp">Why it works</h3>${edBtn('why')}</div><p style="margin:0;white-space:pre-line">${esc(ruleText('why'))}</p></div>
+  <div class="card rules"><div class="row"><h3 class="sp">Look after each other</h3>${edBtn('care')}</div><p style="margin:0;white-space:pre-line">${esc(ruleText('care'))}</p></div>
+  <div class="card muted">Scores show on every phone in the game, live. No signal? Keep tapping: it saves on this phone and catches up when you're back online.</div>
+  ${isHost()||!hostRec()?'':'<button class="btn alt" style="width:100%" id="hlogin">Host login</button>'}`;
+  wireInstall();wireHost();
 }
 
 render();syncStart();
+if(new URLSearchParams(location.search).has('host'))setTimeout(()=>isHost()?setTab('rules'):hostRec()?hostLogin():hostSetup(),1500);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const had=!!navigator.serviceWorker.controller;let rl=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}});
   navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{})}
