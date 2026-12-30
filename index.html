@@ -154,9 +154,14 @@ const COURSE = [
  {id:'chateau',name:'Le Petit Chateau',village:'French Village (12+, evening attire)',kind:'French restaurant',hours:'Dinner 5:30 to 9:30pm',drink:'A glass of Robert Mondavi red or white',swap:'Sparkling water with lime',src:'R',
   ch:{type:'Game',text:'Napkin art: fold your napkin into a swan, a hat or a boat in 60 seconds. Group can tell what it is, score.'}},
  {id:'cricketers',name:"Cricketer's Pub",village:'Italian Village',kind:'British pub, open to 2am',hours:'Noon to 2am',drink:'A proper pint of Guinness',swap:'Ginger beer or root beer float',src:'R',
-  ch:{type:'Finale',text:'Sing one song: karaoke if it\'s on, otherwise a group chorus at the table. Anyone who sings scores.'}},
+  ch:{type:'Finale',text:'Split the G: take one sip of your Guinness and stop with the line of the head right through the middle of the G on the glass. Group judges. Split it, score. One sip only, no chugging. On the swap? Sip your glass down to exactly half.'}},
  {id:'liquid',name:'Club Liquid (19th hole)',village:'Ask staff',kind:'Nightclub, later is 21+',hours:'Late night',drink:'Bartender\'s choice',swap:'Bartender\'s choice mocktail',src:'O',bonus:true,
   ch:{type:'Bonus',text:'Seat dance-off: everyone dances from their chair for one song. Everyone who dances scores, group picks the best for a Style point.'}},
+ // the group's own picks (used in the Best 9 course)
+ {id:'azpool',name:"Arizona pool bar",village:"Arizona's pool (swim up)",kind:'Pool bar',hours:'Pool hours',drink:'Bartender\'s pick',swap:'Bartender\'s pick mocktail',src:'B',off:true,
+  ch:{type:'Game',text:'Cup flip, teams of two: set an empty plastic cup on the bar edge and flip it to land upright. Three tries each, from the water or the deck. Land one, both partners score.'}},
+ {id:'iguanas',name:'Iguanas',village:"At Arizona's pool",kind:'Bar',hours:'Ask staff',drink:'Bartender\'s pick',swap:'Bartender\'s pick mocktail',src:'B',off:true,
+  ch:{type:'Game',text:'Iguana stare-down: pair up and stare, still as an iguana. First to blink, laugh or look away loses. Win your stare-down, score.'}},
  // extra stops, off by default: turn on in Course
  {id:'bayside',name:'Bayside',village:'Ask staff',kind:'Open-air restaurant',hours:'Lunch 12 to 3pm, dinner 5:30 to 9:30pm',drink:'Appleton rum and Coke',swap:'Coke with lime',src:'R',off:true,
   ch:{type:'Game',text:'Coin bounce: bounce a coin off the table into an empty glass. Three tries. Sink it, score.'}},
@@ -275,6 +280,17 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('online',()=>conns.forEach(c=>{if(!c.ws){c.retry=0;mqOpen(c)}}));addEventListener('offline',syncBadge);
 const byId=id=>COURSE.find(c=>c.id===id);
 const holes=()=>S.order.filter(id=>!S.off.includes(id)).map(byId).filter(Boolean);
+// two ready-made courses: the full 18, or the group's Best 9
+const BEST9=['itswim','jerk','azpool','iguanas','tbswim','bru','sky','kellys','cricketers'];
+const is9=()=>{const h=holes().map(c=>c.id);return h.length===BEST9.length&&h.every((x,i)=>x===BEST9[i])};
+function setCourse(nine){const all=COURSE.map(c=>c.id);
+  if(nine){set('order',[...BEST9,...all.filter(x=>!BEST9.includes(x))]);set('off',all.filter(x=>!BEST9.includes(x)))}
+  else{set('order',all);set('off',COURSE.filter(c=>c.off||c.bonus).map(c=>c.id))}}
+const pickCard=()=>`<div class="card"><div class="lbl">Which course?</div><div class="row">
+  <button class="chip ${is9()?'':'on'}" data-crs="18">All 18 holes</button><button class="chip ${is9()?'on':''}" data-crs="9">Best 9</button></div>
+  <div class="muted" style="margin-top:6px">Best 9: the pool bars, Jerk Truck, Iguanas, Sky at sunset, and the Guinness at Cricketer's last.</div></div>`;
+function wirePick(after){document.querySelectorAll('[data-crs]').forEach(b=>b.onclick=()=>{const nine=b.dataset.crs==='9';if(nine===is9())return;
+  if(S.started&&!confirm(nine?'Switch everyone to the Best 9 course?':'Switch everyone to all 18 holes?'))return;setCourse(nine);S.cur=0;save();toast(nine?'Best 9 course on':'All 18 holes on');after()})}
 
 function stayResult(hid){const t=S.timers[hid];if(!t||!t.start||!t.end)return 0;return (t.end-t.start)>=S.minStay*60000?STAY_BONUS:SPEED_PEN}
 function holePts(hid,pid){const r=(S.scores[hid]||{})[pid];if(!r)return 0;let p=0;ITEMS.forEach(i=>{if(r[i.k]){if(i.k==='mull'&&r.drink)return;p+=i.pts}});
@@ -353,10 +369,11 @@ function setup(){
   <div id="pl" style="margin-top:10px"></div></div>
   ${on?'':`<div class="card"><div class="lbl">How it works in 10 seconds</div>
   <p style="margin:0">Points, not speed. Do the challenge at each bar, drink water, eat something, and stay at least ${S.minStay} minutes. Leaving early or chugging costs points. Full rules under Rules.</p></div>`}
+  ${on?'':pickCard()}
   <button class="btn" style="width:100%" id="go" ${S.players.length?'':'disabled'}>${on?'Back to the game':'Tee off at hole 1'}</button>
   ${on?'<button class="btn alt" style="width:100%;margin-top:10px" id="stop">End the game (back to this screen for everyone)</button>':''}
   <button class="btn alt" style="width:100%;margin-top:10px" id="inv">Send the link to the group</button>${installCard('setup')}`;
-  $('#inv').onclick=share;wireInstall();
+  $('#inv').onclick=share;wireInstall();wirePick(setup);
   const draw=()=>{$('#pl').innerHTML=S.players.map(p=>`<div class="row" style="padding:6px 0"><span class="sp pname">${esc(p.name)}${p.id===Y.me?'<span class="you">you</span>':''}</span>${p.id===Y.me?'':`<button class="mini" data-me="${p.id}">This is me</button>`}<button class="mini" data-rn="${p.id}">Rename</button><button class="mini" data-x="${p.id}">Remove</button></div>`).join('')||'<div class="muted">No players yet</div>';
     $('#go').disabled=!S.players.length;
     document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{if(!confirm('Remove this player from the game on every phone?'))return;set('p/'+b.dataset.x,null);if(Y.me===b.dataset.x){Y.me=null;save()}draw()});
@@ -453,12 +470,13 @@ function board(){
 function course(){
   clearInterval(tick);$('#hdr').textContent='Course';
   app.innerHTML=`<div class="card hole-top"><h2>The course</h2><div class="meta">Tap a stop to jump there. Switch stops on or off and move them to fit your day. Dinner spots near the end, the pub last.</div></div>
+  ${pickCard()}
   <div class="card"><div class="lbl">Minimum stay per hole</div><div class="row">${[10,15,20,25,30].map(m=>`<button class="chip ${S.minStay===m?'on':''}" data-m="${m}">${m} min</button>`).join('')}</div></div>
   <div class="card">${S.order.map((id,i)=>{const c=byId(id);if(!c)return'';const off=S.off.includes(id);const n=off?'':holes().indexOf(c)+1;
     return `<div class="course-item ${off?'off':''}"><span class="num">${n||'·'}</span><span class="sp" data-j="${id}"><strong>${esc(c.name)}</strong><br><span class="muted">${esc(c.drink)} · ${esc(c.village)}${c.src==='O'?' · not confirmed this year':''}</span></span>
     <button class="mini" data-u="${i}">↑</button><button class="mini" data-d="${i}">↓</button><button class="mini" data-o="${id}">${off?'Add':'Skip'}</button></div>`}).join('')}</div>
-  <div class="card muted"><strong>Where this list comes from.</strong> Restaurants, hours, Cricketer's Pub, The Dive, Brü, Butch's mini martinis, Soy's sake and the Jerk Truck's Red Stripe are from the resort's own dining page. The swim-up bars, Kelly's and Turtles come from a 2026 guest guide. The Dirty Monkey and Club Liquid come from a 2023 guide, so check they're still there. The resort says it has 14 bars but doesn't name them all online; we couldn't confirm a piano bar or the Key West Village bar names. Found a bar we missed? Use it in place of any stop.</div>`;
-  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{set('minStay',+b.dataset.m);course()});
+  <div class="card muted"><strong>Where this list comes from.</strong> Restaurants, hours, Cricketer's Pub, The Dive, Brü, Butch's mini martinis, Soy's sake and the Jerk Truck's Red Stripe are from the resort's own dining page. The swim-up bars, Kelly's and Turtles come from a 2026 guest guide. The Dirty Monkey and Club Liquid come from a 2023 guide, so check they're still there. The resort says it has 14 bars but doesn't name them all online; we couldn't confirm a piano bar or the Key West Village bar names. Iguanas and the Arizona pool bar are the group's own picks. Found a bar we missed? Use it in place of any stop.</div>`;
+  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{set('minStay',+b.dataset.m);course()});wirePick(course);
   const mv=(i,d)=>{const j=i+d;if(j<0||j>=S.order.length)return;const o=S.order.slice();[o[i],o[j]]=[o[j],o[i]];set('order',o);course()};
   document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>mv(+b.dataset.u,-1));
   document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>mv(+b.dataset.d,1));
