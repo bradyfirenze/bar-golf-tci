@@ -415,7 +415,7 @@ function play(){
   if(S.cur>=H.length)S.cur=H.length-1;
   const h=H[S.cur],t=S.timers[h.id]||{};
   $('#hdr').textContent=`Hole ${S.cur+1}/${H.length}`;
-  const me=S.players.find(p=>p.id===Y.me),order=me?[me,...S.players.filter(p=>p!==me)]:S.players;
+  const me=S.players.find(p=>p.id===Y.me);
   let gi=-1,gt=0;H.forEach((x,i)=>{const z=S.timers[x.id];if(z&&z.start>gt){gt=z.start;gi=i}});
   app.innerHTML=`${whoBar()}
   ${gi>=0&&gi!==S.cur&&Date.now()-gt<4*3600000?`<div class="card banner"><span class="sp">The group is at <strong>${esc(H[gi].name)}</strong> (hole ${gi+1})</span><button class="btn sm" id="gogrp">Go there</button></div>`:''}
@@ -429,7 +429,7 @@ function play(){
    <div style="font-size:16px">${esc(h.ch.text)}</div>
    ${h.ch.answer?(S.reveal[h.id]?`<div class="answer">${esc(h.ch.answer)}</div>`:`<button class="btn alt sm" style="margin-top:8px" id="rev">Show answer</button>`):''}</div>
   <div class="card" id="clockc"></div>
-  <div class="card"><div class="lbl">Scorecard · tap what each player did</div>${order.map(p=>playerRow(h,p)).join('')}</div>
+  <div class="card">${me?`<div class="lbl">Your score · tap what you did</div>${playerRow(h,me)}`:'<div class="lbl">Your score</div><div class="muted">Tap your name at the top to start scoring.</div>'}</div>
   <div class="row"><button class="btn alt" id="prev" ${S.cur?'':'disabled'}>← Prev</button><span class="sp"></span><button class="btn" id="next">${S.cur<H.length-1?'Next hole →':'See the board'}</button></div>`;
   if($('#rev'))$('#rev').onclick=()=>{set('rv/'+h.id,1);play()};
   if($('#edh'))$('#edh').onclick=()=>editHole(h.id);
@@ -440,7 +440,7 @@ function play(){
   $('#prev').onclick=()=>{S.cur--;save();play()};
   $('#next').onclick=()=>{if(t.start&&!t.end){toast('Putt out first (stop the clock)');return}if(S.cur<H.length-1){S.cur++;save();play()}else setTab('board')};
   document.querySelectorAll('.chip[data-k]').forEach(c=>c.onclick=()=>{
-    const pid=c.dataset.p,k=c.dataset.k,was=!!((S.scores[h.id]||{})[pid]||{})[k];
+    const pid=c.dataset.p,k=c.dataset.k;if(pid!==Y.me)return;const was=!!((S.scores[h.id]||{})[pid]||{})[k];
     if(k==='mull'&&!was&&mullUsed(pid,h.id)){toast('Mulligan already used this round');return}
     set(`s/${h.id}/${pid}/${k}`,!was);const r=(S.scores[h.id]||{})[pid]||{};
     const it=ITEMS.find(i=>i.k===k);if(r[k]&&k==='chug')toast('Sip, don\'t chug! '+it.pts);
