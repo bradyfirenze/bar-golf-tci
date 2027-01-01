@@ -17,3 +17,6 @@ Host: open ?host=1 once to set the code (synced as a salted hash at `adm`). Log 
 
 ## Own score only (Dec 30 2026)
 Brady: Play should "only show the person who you're logged in as that way I can't adjust someone else's score and vice versa". Play shows only your own card; everyone's totals are read-only on Board. Fixing a wrong name: "Not you?" at the top.
+
+## Hole page, host editing from Course, editable Best 9 (Jan 1 2027)
+Tapping a stop in Course opens its own page (challenge, drink, time, details), no longer jumps to Play. Host sees Edit this stop there; others see Host login once a code is set. "Change the Best 9" (host) swaps and reorders the 9, synced at path `b9`. Home screen app and Safari keep separate logins. sw v13.

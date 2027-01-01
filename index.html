@@ -106,9 +106,11 @@ h3{margin:0 0 8px;font:800 17px var(--rf)}
 #sheet{display:none;position:fixed;inset:0;z-index:8;background:rgb(6 60 70/.45);overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 16px) 12px calc(env(safe-area-inset-bottom) + 24px)}
 #sheet.show{display:block}
 .sh{max-width:560px;margin:0 auto;background:rgb(240 251 252/.94)}
+
+.shb{margin:14px -16px -16px;padding:12px 16px;position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));background:rgb(240 251 252/.97);border-radius:0 0 var(--r) var(--r)}
 .fl{display:block;margin-top:10px}
 .sh textarea{font:16px/1.4 -apple-system,system-ui,sans-serif;min-height:130px}
-input[type=password]{width:100%;font-size:16px;padding:12px 16px;border:1px solid var(--gb);border-radius:16px;background:rgb(255 255 255/.65);color:var(--ink)}
+#hc{width:100%;font-size:16px;padding:12px 16px;border:1px solid var(--gb);border-radius:16px;background:rgb(255 255 255/.65);color:var(--ink)}
 .pt{padding:5px 0;font-size:15px}.pt input{width:72px;flex:none;text-align:center;padding:8px}
 </style>
 </head>
@@ -202,6 +204,8 @@ const ITEMS = [
 ];
 const STAY0=1,SPEED0=-2,EF=['name','village','hours','drink','swap','text','type'];let STAY_BONUS=STAY0,SPEED_PEN=SPEED0;
 
+const BEST9=['jerk','azpool','iguanas','tbswim','bru','sky','circle','cricketers','itswim'];
+
 // ---------- STATE ----------
 // Shared game lives in Y.L: path -> [value, time, phone]. Newest time wins, so every phone ends up the same.
 const OLD='bargolf-tci-v1',YK='bargolf-tci-sync1',UK='bargolf-tci-ui1';
@@ -231,8 +235,9 @@ function derive(){const L=Y.L,r=L.reset?L.reset[1]:0,ps=[],sc={},tm={},rv={};
   S.order=(L.order?L.order[0]:COURSE.map(c=>c.id)).slice();
   S.off=(L.off?L.off[0]:COURSE.filter(c=>c.off||c.bonus).map(c=>c.id)).slice();
   COURSE.forEach(c=>{if(!S.order.includes(c.id)){S.order.push(c.id);if(c.off||c.bonus)S.off.push(c.id)}});
+  const b9=L.b9&&L.b9[0];S.b9=Array.isArray(b9)?[...new Set(b9)].filter(x=>COURSE.some(c=>c.id===x)):[];if(S.b9.length!==9)S.b9=BEST9.slice();
   // games saved on the first Best 9 (Kelly's in, Italian pool first) move to the new one, keeping any stop already played where it was
-  if(S.order.filter(x=>!S.off.includes(x)).join()==='itswim,jerk,azpool,iguanas,tbswim,bru,sky,kellys,cricketers'){
+  if(!b9&&S.order.filter(x=>!S.off.includes(x)).join()==='itswim,jerk,azpool,iguanas,tbswim,bru,sky,kellys,cricketers'){
     if(!sc.kellys&&!tm.kellys){S.order=S.order.map(x=>x==='kellys'?'circle':x==='circle'?'kellys':x);S.off=S.off.map(x=>x==='circle'?'kellys':x)}
     if(!sc.itswim&&!tm.itswim){S.order=S.order.filter(x=>x!=='itswim');S.order.splice(S.order.indexOf('cricketers')+1,0,'itswim')}}
   // the host's live edits
@@ -303,15 +308,29 @@ const byId=id=>{const c=COURSE.find(c=>c.id===id),e=S.ed&&S.ed[id];if(!c||!e)ret
   const o={...c,...e,ch:{...c.ch}};delete o.text;delete o.type;if(e.text){o.ch.text=e.text;delete o.ch.answer}if(e.type)o.ch.type=e.type;return o};
 const holes=()=>S.order.filter(id=>!S.off.includes(id)).map(byId).filter(Boolean);
 // two ready-made courses: the full 18, or the group's Best 9
-const BEST9=['jerk','azpool','iguanas','tbswim','bru','sky','circle','cricketers','itswim'];
-const is9=()=>{const h=holes().map(c=>c.id);return h.length===BEST9.length&&h.every(x=>BEST9.includes(x))};
+const is9=()=>{const h=holes().map(c=>c.id);return h.length===9&&h.every(x=>S.b9.includes(x))};
+const is18=()=>{const h=holes().map(c=>c.id),d=COURSE.filter(c=>!c.off&&!c.bonus);return h.length===d.length&&d.every(c=>h.includes(c.id))};
 function setCourse(nine){const all=COURSE.map(c=>c.id);
-  if(nine){set('order',[...BEST9,...all.filter(x=>!BEST9.includes(x))]);set('off',all.filter(x=>!BEST9.includes(x)))}
+  if(nine){const b=S.b9.slice();set('order',[...b,...all.filter(x=>!b.includes(x))]);set('off',all.filter(x=>!b.includes(x)))}
   else{set('order',all);set('off',COURSE.filter(c=>c.off||c.bonus).map(c=>c.id))}}
 const pickCard=()=>`<div class="card"><div class="lbl">Which course?</div><div class="row">
-  <button class="chip ${is9()?'':'on'}" data-crs="18">All 18 holes</button><button class="chip ${is9()?'on':''}" data-crs="9">Best 9</button></div>
-  <div class="muted" style="margin-top:6px">Best 9: Jerk Truck, the pool bars, Iguanas, Sky, Circle Bar, the Guinness at Cricketer's, then the Italian swim-up bar last.</div></div>`;
-function wirePick(after){document.querySelectorAll('[data-crs]').forEach(b=>b.onclick=()=>{const nine=b.dataset.crs==='9';if(nine===is9())return;
+  <button class="chip ${is18()?'on':''}" data-crs="18">All 18 holes</button><button class="chip ${is9()?'on':''}" data-crs="9">Best 9</button></div>
+  <div class="muted" style="margin:6px 0 10px">${is9()||is18()?'':'Right now: your own mix of '+holes().length+' stops.<br>'}Best 9: ${(is9()?holes().map(h=>h.id):S.b9).map(id=>esc(byId(id).name)).join(', ')}.</div><button class="btn alt sm" id="ed9">${isHost()||!hostRec()?'Change the Best 9':'Host login to change the Best 9'}</button></div>`;
+function edit9(after){
+  let L9=is9()?holes().map(h=>h.id):S.b9.slice();const pl=id=>{const c=byId(id);return `<span class="sp"><strong>${esc(c.name)}</strong><br><span class="muted">${esc(c.village)}</span></span>`};
+  const played=id=>{const x=S.scores[id];return !!x&&Object.values(x).some(r=>Object.values(r).some(Boolean))};
+  sheet('Change the Best 9','<div id="e9"></div>',()=>{if(L9.length!==9){toast('Pick exactly 9. You have '+L9.length+'.');return false}
+    const gone=holes().filter(h=>!L9.includes(h.id)&&played(h.id)).map(h=>h.name);
+    if(gone.length&&!confirm('Already scored: '+gone.join(', ')+'. Those points stop counting if you take '+(gone.length>1?'them':'it')+' out. Save anyway?'))return false;
+    const cur=(holes()[S.cur]||{}).id;set('b9',L9);setCourse(true);S.cur=Math.max(0,L9.indexOf(cur));save();saved()},'Save and play these 9');
+  const draw=()=>{const rest=COURSE.map(c=>c.id).filter(x=>!L9.includes(x)).sort((a,b)=>byId(a).village.localeCompare(byId(b).village));
+    $('#e9').innerHTML=`<div class="lbl">Your stops, in order · ${L9.length} of 9</div>${L9.map((id,i)=>`<div class="course-item"><span class="num">${i+1}</span>${pl(id)}<button class="mini" data-9u="${i}" aria-label="Move up">↑</button><button class="mini" data-9d="${i}" aria-label="Move down">↓</button><button class="mini" data-9x="${id}">Remove</button></div>`).join('')}
+    <div class="lbl" style="margin-top:16px">Other stops, sorted by area</div>${rest.map(id=>`<div class="course-item">${pl(id)}<button class="mini" data-9a="${id}">Add</button></div>`).join('')}`;
+    const on=(k,f)=>document.querySelectorAll(`[data-9${k}]`).forEach(b=>b.onclick=()=>{f(b.getAttribute('data-9'+k));draw()});
+    const sw=(i,j)=>{if(j>=0&&j<L9.length)[L9[i],L9[j]]=[L9[j],L9[i]]};
+    on('u',v=>sw(+v,+v-1));on('d',v=>sw(+v,+v+1));on('x',v=>{L9=L9.filter(x=>x!==v)});on('a',v=>{if(L9.length>=9)toast('Remove one first, you have 9');else L9.push(v)})};
+  draw()}
+function wirePick(after){if($('#ed9'))$('#ed9').onclick=()=>isHost()||!hostRec()?edit9():hostLogin(edit9);document.querySelectorAll('[data-crs]').forEach(b=>b.onclick=()=>{const nine=b.dataset.crs==='9';if(nine?is9():is18())return;
   if(S.started&&!confirm(nine?'Switch everyone to the Best 9 course?':'Switch everyone to all 18 holes?'))return;setCourse(nine);S.cur=0;save();toast(nine?'Best 9 course on':'All 18 holes on');after()})}
 
 function stayResult(hid){const t=S.timers[hid];if(!t||!t.start||!t.end)return 0;return (t.end-t.start)>=S.minStay*60000?STAY_BONUS:SPEED_PEN}
@@ -326,7 +345,7 @@ const $=s=>document.querySelector(s);const app=$('#app');
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200)}
 function fmt(ms){ms=Math.max(0,ms);const m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000);return m+':'+String(s).padStart(2,'0')}
-function setTab(t){S.tab=t;save();render()}
+function setTab(t){S.tab=t;S.hole=null;save();render()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
 
 function render(soft){
@@ -490,12 +509,35 @@ function board(){
   $('#reset').onclick=()=>{if(!confirm('Start a new round? Scores and clocks clear on every phone, players stay.'))return;set('reset',1);S.cur=0;save();setTab('play')};
 }
 
+let cY=0;
+const hostCard=()=>isHost()?'<div class="card banner"><span class="sp"><strong>You\'re the host.</strong> Tap a stop to see it or edit it.</span></div>':hostRec()?'<div class="card banner"><span class="sp">Running the game? Log in to edit stops.</span><button class="mini" id="hlogin">Host login</button></div>':'';
+function openHole(id){if(!S.hole)cY=window.scrollY;S.hole=id;course();window.scrollTo(0,0)}
+function holePage(h){
+  const H=holes(),i=H.findIndex(x=>x.id===h.id),off=i<0,ids=S.order.filter(x=>byId(x)),at=ids.indexOf(h.id);
+  $('#hdr').textContent=off?'Skipped':`Hole ${i+1}/${H.length}`;
+  app.innerHTML=`<div class="row" style="margin-bottom:12px"><button class="btn alt sm" id="hback">← All stops</button><span class="sp"></span>${isHost()?'<button class="btn sm" id="hedit">Edit this stop</button>':hostRec()?'<button class="btn alt sm" id="hlog2">Host login to edit</button>':''}</div>
+  <div class="card hole-top"><div class="n">${off?'Not in this round':`Hole ${i+1} of ${H.length}`}${h.bonus?' · bonus':''}</div><h2>${esc(h.name)}</h2><div class="meta">${esc(h.kind)} · ${esc(h.village)}<br>${esc(h.hours)}${h.src==='O'?'<br>Not confirmed this year':''}</div></div>
+  <div class="card"><div class="row"><div class="lbl sp">Challenge · ${ptOf('chal')} pts</div>${S.ed[h.id]?'<span class="muted">Host update</span>':''}<span class="tag">${esc(h.ch.type)}</span></div><div style="font-size:16px;white-space:pre-line">${esc(h.ch.text)}</div></div>
+  <div class="card"><div class="lbl">The drink · ${ptOf('drink')} pts</div><div class="drink">${esc(h.drink)}</div><div class="swap">No-alcohol swap (same points): ${esc(h.swap)}</div></div>
+  <div class="card"><div class="lbl">Time here</div>Stay at least ${S.minStay} minutes: ${sg(STAY_BONUS)} each. Leave early: ${sg(SPEED_PEN)} each.</div>
+  ${!off&&S.started?'<button class="btn" style="width:100%;margin-bottom:10px" id="hplay">Score this hole</button>':''}
+  <button class="btn alt" style="width:100%;margin-bottom:12px" id="honoff">${off?'Add to this round':'Skip this stop'}</button>
+  <div class="row"><button class="btn alt" id="hprev" ${at>0?'':'disabled'}>← Prev</button><span class="sp"></span><button class="btn alt" id="hnext" ${at<ids.length-1?'':'disabled'}>Next →</button></div>`;
+  $('#hback').onclick=()=>{S.hole=null;course();window.scrollTo(0,cY)};
+  if($('#hedit'))$('#hedit').onclick=()=>editHole(h.id);
+  if($('#hlog2'))$('#hlog2').onclick=()=>hostLogin(()=>editHole(h.id));
+  if($('#hplay'))$('#hplay').onclick=()=>{S.cur=i;S.view=null;setTab('play')};
+  $('#honoff').onclick=()=>{set('off',off?S.off.filter(x=>x!==h.id):[...S.off,h.id]);course()};
+  $('#hprev').onclick=()=>openHole(ids[at-1]);$('#hnext').onclick=()=>openHole(ids[at+1]);
+}
 function course(){
+  if(S.hole){const h=byId(S.hole);if(h){clearInterval(tick);return holePage(h)}S.hole=null}
   clearInterval(tick);$('#hdr').textContent='Course';
-  app.innerHTML=`<div class="card hole-top"><h2>The course</h2><div class="meta">Tap a stop to jump there. Switch stops on or off and move them to fit your day. </div></div>
+  app.innerHTML=`<div class="card hole-top"><h2>The course</h2><div class="meta">Tap a stop to see its drink, challenge and details. Switch stops on or off and move them to fit your day.</div></div>
+  ${hostCard()}
   ${pickCard()}
-  <div class="card"><div class="lbl">Minimum stay per hole</div><div class="row">${[10,15,20,25,30].map(m=>`<button class="chip ${S.minStay===m?'on':''}" data-m="${m}">${m} min</button>`).join('')}</div></div>
-  <div class="card">${S.order.map((id,i)=>{const c=byId(id);if(!c)return'';const off=S.off.includes(id);const n=off?'':holes().indexOf(c)+1;
+  <div class="card"><div class="lbl">Minimum stay per hole</div><div class="row" style="flex-wrap:wrap">${[10,15,20,25,30].map(m=>`<button class="chip ${S.minStay===m?'on':''}" data-m="${m}">${m} min</button>`).join('')}</div></div>
+  <div class="card">${S.order.map((id,i)=>{const c=byId(id);if(!c)return'';const off=S.off.includes(id);const n=off?'':holes().findIndex(x=>x.id===id)+1;
     return `<div class="course-item ${off?'off':''}"><span class="num">${n||'·'}</span><span class="sp" data-j="${id}"><strong>${esc(c.name)}</strong><br><span class="muted">${esc(c.drink)} · ${esc(c.village)}${c.src==='O'?' · not confirmed this year':''}</span></span>
     <button class="mini" data-u="${i}">↑</button><button class="mini" data-d="${i}">↓</button><button class="mini" data-o="${id}">${off?'Add':'Skip'}</button></div>`}).join('')}</div>
   <div class="card muted"><strong>Where this list comes from.</strong> Restaurants, hours, Cricketer's Pub, The Dive, Brü, Butch's mini martinis, Soy's sake and the Jerk Truck's Red Stripe are from the resort's own dining page. The swim-up bars, Kelly's and Turtles come from a 2026 guest guide. The Dirty Monkey and Club Liquid come from a 2023 guide, so check they're still there. The resort says it has 14 bars but doesn't name them all online; we couldn't confirm a piano bar or the Key West Village bar names. Iguanas, the Arizona pool bar and Circle Bar are the group's own picks; guest reviews put Circle Bar just outside Mario's. Found a bar we missed? Use it in place of any stop.</div>`;
@@ -504,7 +546,7 @@ function course(){
   document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>mv(+b.dataset.u,-1));
   document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>mv(+b.dataset.d,1));
   document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const id=b.dataset.o;set('off',S.off.includes(id)?S.off.filter(x=>x!==id):[...S.off,id]);course()});
-  document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const i=holes().findIndex(h=>h.id===b.dataset.j);if(i<0){toast('Add it first');return}S.cur=i;setTab('play')});
+  document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>openHole(b.dataset.j));wireHost();
 }
 
 // ---------- HOST (admin) ----------
@@ -524,17 +566,17 @@ When the clock's green, putt out and head to the next stop.`,
 const RN={house:'House rules',steps:'At every stop',why:'Why it works',care:'Look after each other'};
 const ruleText=k=>(S.er[k]||RT[k]).replaceAll('{stay}',S.minStay);
 const edBtn=k=>isHost()?`<button class="mini" data-er="${k}">Edit</button>`:'';
-const hostBar=()=>isHost()?`<div class="card"><div class="row"><strong class="sp">You're the host</strong><button class="mini" id="hout">Log out</button></div><div class="muted" style="margin:4px 0 10px">Tap Edit on any rule here, or on the challenge in Play. Every phone updates right away.</div>${S.er.house?'':'<button class="btn sm" data-er="house">Add a house rule</button>'}</div>`:'';
+const hostBar=()=>isHost()?`<div class="card"><div class="row"><strong class="sp">You're the host</strong><button class="mini" id="hout">Log out</button></div><div class="muted" style="margin:4px 0 10px">Tap Edit on any rule here, or tap any stop in Course to edit it. Every phone updates right away.</div>${S.er.house?'':'<button class="btn sm" data-er="house">Add a house rule</button>'}</div>`:'';
 async function hashCode(code,salt){const k=await crypto.subtle.importKey('raw',te.encode(code),'PBKDF2',false,['deriveBits']);
   const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:te.encode(salt+Y.room),iterations:200000},k,256);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-function sheet(title,body,onSave,saveLbl){const el=$('#sheet');el.innerHTML=`<div class="card sh" role="dialog" aria-label="${esc(title)}"><h3>${esc(title)}</h3>${body}<div class="row" style="margin-top:14px"><button class="btn alt sp" id="shx">Cancel</button><button class="btn sp" id="shs">${saveLbl||'Save for everyone'}</button></div></div>`;
+function sheet(title,body,onSave,saveLbl){const el=$('#sheet');el.innerHTML=`<div class="card sh" role="dialog" aria-label="${esc(title)}"><h3>${esc(title)}</h3>${body}<div class="row shb"><button class="btn alt sp" id="shx">Cancel</button><button class="btn sp" id="shs">${saveLbl||'Save for everyone'}</button></div></div>`;
   el.classList.add('show');$('#shx').onclick=closeSheet;$('#shs').onclick=async()=>{const b=$('#shs');b.disabled=true;try{if(await onSave()!==false){closeSheet();render(true)}}finally{b.disabled=false}}}
 function closeSheet(){const el=$('#sheet');el.classList.remove('show');el.innerHTML=''}
 const fld=(id,l,v,big)=>`<label class="fl"><span class="lbl">${l}</span>${big?`<textarea id="${id}" maxlength="${big}">${esc(v)}</textarea>`:`<input type="text" id="${id}" maxlength="120" value="${esc(v)}" autocomplete="off">`}</label>`;
 const saved=()=>toast(conns.some(c=>c.ok)?'Saved. Every phone has it.':'Saved here. Goes out when you\'re back online.');
 function editHole(id){const h=byId(id),b=COURSE.find(c=>c.id===id),cur=f=>f==='text'||f==='type'?h.ch[f]:h[f],org=f=>f==='text'||f==='type'?b.ch[f]:b[f];
-  sheet('Edit this stop',fld('ef-text','Challenge',cur('text'),600)+fld('ef-name','Bar name',cur('name'))+fld('ef-village','Where it is',cur('village'))+fld('ef-hours','Hours or note',cur('hours'))+fld('ef-drink','The drink',cur('drink'))+fld('ef-swap','No-alcohol swap',cur('swap'))+(S.ed[id]?'<button class="mini" id="shr">Put the original back</button>':''),
-   ()=>{const o={...(S.ed[id]||{})};['text','name','village','hours','drink','swap'].forEach(f=>{const v=$('#ef-'+f).value.trim();if(!v||v===org(f))delete o[f];else o[f]=v});set('e/'+id,Object.keys(o).length?o:null);saved()});
+  sheet('Edit this stop',fld('ef-text','Challenge',cur('text'),600)+fld('ef-type','Challenge label (Game, Dare, Photo)',cur('type'))+fld('ef-name','Bar name',cur('name'))+fld('ef-village','Where it is',cur('village'))+fld('ef-hours','Hours or note',cur('hours'))+fld('ef-drink','The drink',cur('drink'))+fld('ef-swap','No-alcohol swap',cur('swap'))+(S.ed[id]?'<button class="mini" id="shr">Put the original back</button>':''),
+   ()=>{const o={...(S.ed[id]||{})};['text','type','name','village','hours','drink','swap'].forEach(f=>{const v=$('#ef-'+f).value.trim();if(!v||v===org(f))delete o[f];else o[f]=v});set('e/'+id,Object.keys(o).length?o:null);saved()});
   if($('#shr'))$('#shr').onclick=()=>{set('e/'+id,null);closeSheet();render(true);saved()}}
 function editRule(k){sheet(k==='house'?'House rules':'Edit: '+RN[k],fld('er-t',k==='steps'?'One step per line':'Text',ruleText(k),3000)+(S.er[k]?`<button class="mini" id="shr">${k==='house'?'Remove house rules':'Put the original back'}</button>`:''),
    ()=>{let v=$('#er-t').value.trim().replaceAll(S.minStay+' minutes','{stay} minutes');set('er/'+k,!v||v===RT[k]?null:v);saved()});
@@ -542,14 +584,14 @@ function editRule(k){sheet(k==='house'?'House rules':'Edit: '+RN[k],fld('er-t',k
 function editPts(){sheet('Edit points',`<div class="muted" style="margin-bottom:6px">Changes every score already on the board too.</div>`+PTS.map(([k,l])=>`<label class="row pt"><span class="sp">${l}</span><input type="text" inputmode="text" id="ep-${k}" value="${ptOf(k)}" autocomplete="off"></label>`).join(''),
    ()=>{const o={};for(const [k] of PTS){const n=Number($('#ep-'+k).value.trim());if(!$('#ep-'+k).value.trim()||!Number.isInteger(n)||Math.abs(n)>20){toast('Use whole numbers from -20 to 20');return false}
      if(n!==(k==='stay'?STAY0:k==='early'?SPEED0:ITEMS.find(i=>i.k===k).base))o[k]=n}set('ep',Object.keys(o).length?o:null);saved()})}
-const codeFld=l=>`<label class="fl"><span class="lbl">${l}</span><input type="password" id="hc" autocomplete="off" autocapitalize="off"></label>`;
-function hostLogin(){sheet('Host login',codeFld('Host code'),async()=>{const a=hostRec();if(!a)return;const h=await hashCode($('#hc').value.trim(),a.s);if(h!==a.h){toast('That code isn\'t right');return false}Y.ak=h;save();toast('You\'re the host')},'Log in')}
+const codeFld=l=>`<label class="fl"><span class="lbl">${l}</span><input type="password" id="hc" autocomplete="off" autocapitalize="off"></label><label class="muted" style="display:block;margin-top:8px"><input type="checkbox" onchange="document.getElementById('hc').type=this.checked?'text':'password'"> Show code</label>`;
+function hostLogin(after){sheet('Host login',codeFld('Host code'),async()=>{const a=hostRec();if(!a)return;const h=await hashCode($('#hc').value.trim(),a.s);if(h!==a.h){toast('That code isn\'t right');return false}Y.ak=h;save();toast('You\'re the host');if(typeof after==='function')setTimeout(after,0)},'Log in')}
 function hostSetup(){sheet('Set your host code','<p style="margin:0 0 8px">Pick a code only you know. You type it once on each phone you want to edit from. Use a new code, not a password you use anywhere else.</p>'+codeFld('New code, 6 characters or more'),async()=>{const c=$('#hc').value.trim();if(c.length<6){toast('Make it 6 characters or more');return false}
   if(!conns.some(x=>x.ok)){toast('Still connecting. Try again in a second.');return false}await new Promise(r=>setTimeout(r,1500));
   if(hostRec()){toast('This game already has a host. Log in instead.');hostLogin();return false}
   const s=rid(16),h=await hashCode(c,s);Y.ak=h;set('adm',{s,h});S.tab='rules';toast('You\'re the host')},'Set code')}
 function wireHost(){document.querySelectorAll('[data-er]').forEach(b=>b.onclick=()=>editRule(b.dataset.er));if($('#edpts'))$('#edpts').onclick=editPts;
-  if($('#hlogin'))$('#hlogin').onclick=hostLogin;if($('#hout'))$('#hout').onclick=()=>{Y.ak=null;save();render(true)}}
+  if($('#hlogin'))$('#hlogin').onclick=()=>hostLogin();if($('#hout'))$('#hout').onclick=()=>{Y.ak=null;save();render(true)}}
 function hostNews(path,e){if(e[2]===Y.cid||Date.now()-e[1]>120000)return;const a=path.split('/');
   setTimeout(()=>{if(a[0]==='e'){const c=byId(a[1]);if(c)toast('Host changed '+c.name)}else if(a[0]==='er'&&RN[a[1]])toast('Host changed the rules: '+RN[a[1]]);else if(path==='ep')toast('Host changed the points')},200)}
 
